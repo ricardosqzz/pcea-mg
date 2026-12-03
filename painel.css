@@ -4,6 +4,23 @@ html[data-theme=escuro]{color-scheme:dark;--ink:#e5f0ed;--muted:#adc4bc;--green:
 html[data-theme=escuro] :is(.box,.kpi,select,input,textarea,button,dialog,.donut div){background-color:var(--paper);color:var(--ink)}html[data-theme=escuro] aside{background:#192e28}html[data-theme=escuro] :is(.note,.empty,.tag,.city.sel,.event,.docbtn){background:#28473e;color:#ddede7}html[data-theme=escuro] :is(.circle.sel,.switch .sel,button.active){background:#397e6b;color:white}html[data-theme=escuro] .track{background:#344c45}html[data-theme=escuro] button.link{color:#8bddbd}#theme{white-space:nowrap}
 
 #actions{justify-content:center;align-items:center;padding:4px 0}
+.nav-band{background:var(--paper);border-bottom:1px solid var(--line)}
+#tabs{max-width:1560px;margin:auto;padding:7px clamp(12px,3vw,48px);display:flex;gap:5px;overflow-x:auto}
+#tabs .tab{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;white-space:nowrap;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font-weight:600;font-size:14px}
+#tabs .tab svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#tabs .tab.sel{background:#dceee7;color:#154e43;border-color:#b5d6c8}
+#tabs .tab:hover{border-color:var(--line);color:var(--ink)}
+#links{margin-left:auto}header #theme{border:1px solid #79a49b}
+#actionbox{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.audit-count,.grupo-municipio{border:1px solid var(--line);border-radius:10px;margin:10px 0;background:var(--paper)}
+.audit-count summary,.grupo-municipio summary{cursor:pointer;font-weight:650;padding:10px 14px}
+.audit-count p{margin:8px 14px}.table-wrap{overflow:auto;margin:12px}.table-wrap table{border-collapse:collapse;font-size:14px;width:100%}.table-wrap :is(th,td){padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}.table-wrap tfoot{font-weight:700}
+.grupo-municipio summary span,.numero-atv{font-weight:500;color:var(--muted);font-size:13px}.grupo-municipio summary span{float:right}
+.ficha{display:grid;grid-template-columns:minmax(125px,1fr) auto auto;gap:12px;align-items:center;padding:9px 12px;border-top:1px solid var(--line)}
+.ficha .registro-link,.trilha button{color:var(--ink);background:transparent;border:0;text-align:left;padding:5px;font-weight:600}.ficha .registro-link:hover,.trilha button:hover{text-decoration:underline}.registro-link small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.ficha .tag{justify-self:start}.trilha{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);margin:9px 0}.trilha button{color:var(--green)}
+[data-theme=escuro] #tabs .tab.sel{background:#294c41;border-color:#4a7c69;color:#e4f6ee}
+@media(max-width:680px){#tabs{padding:6px 9px}#tabs .tab{padding:8px 11px}.ficha{grid-template-columns:1fr auto;gap:3px 10px}.ficha .registro-link{grid-column:1/-1}.ficha .numero-atv,.ficha .docbtn{justify-self:end}.table-wrap table{min-width:620px}}
 #actions .circle{display:inline-grid;place-items:center;text-align:center;line-height:1;padding:0;flex-shrink:0;font-variant-numeric:tabular-nums}
 .rt-art{margin:12px auto;background:white;border:1px solid #d7e2df;border-radius:8px;overflow:hidden;max-width:1050px}.rt-art svg{display:block;width:100%;height:auto}.export-tools{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.export-tools button{font-size:.8rem}.cadastro{color:var(--green);font-weight:650}.box select#figuraRT{width:100%;max-width:100%}
 
