@@ -11,7 +11,7 @@ async function readEd(){
  let r=await fetch(file+'?ref=main&t='+Date.now(),{headers:headers(),cache:'no-store'});if(!r.ok)throw Error('Não foi possível ler as revisões no GitHub ('+r.status+').');let j=await r.json();sha=j.sha;ed=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g,'')),s=>s.charCodeAt(0))));base=aplicarRevisoes(structuredClone(original),ed)
 }
 function setCycles(id){$('cy').innerHTML=opts([[3,'3º ciclo · M80'],...ed.ciclos.map(c=>[c.id,c.id+'º ciclo · '+c.nome]),[0,'Cadastrar novo ciclo']],id);setTypes()}
-function setTypes(){const old=T();$('type').innerHTML=opts(C()?Object.entries({item:'Ação ou subação',atividade:'Atividade',indicador:'Indicador',agenda:'Calendário',...(C()>3?{periodo:'Período do ciclo'}:{})}):[['periodo','Período do ciclo']],old);record='';filters()}
+function setTypes(){const old=T();$('type').innerHTML=opts(C()?Object.entries({item:'Ação ou subação',atividade:'Atividade',indicador:'Indicador',agenda:'Calendário',powerbi:'Vínculo com Power BI',...(C()>3?{periodo:'Período do ciclo'}:{})}):[['periodo','Período do ciclo']],old);record='';filters()}
 function rows(){
  const c=C(),t=T();
  if(c===3){
@@ -22,11 +22,12 @@ function rows(){
  return (t==='agenda'?ed.agenda:ed.registros).filter(r=>r.ciclo===c&&(t==='agenda'||r.kind===t&&r.municipio_id===city&&r.acao_id===action)).map(r=>[r.id,r])
 }
 function desc(r){return r.titulo?(r.data+' · '+r.titulo):r.atividade||r.indicador||[r.item,r.nome].filter(Boolean).join(' · ')}
-function filters(){const t=T(),c=C();let h='';if(c&&t!=='periodo'){if(t!=='agenda'){const ms=Object.entries(base.municipios);if(t==='indicador')ms.push(['SEMAD-MG','Estadual · SEMAD-MG'],['FEAM','Estadual · FEAM']);if(!ms.some(x=>x[0]===city))city=ms[0][0];h=choice('mun','Abrangência',ms,city)+choice('acao','Ação',Array.from({length:10},(_,i)=>[i+1,'Ação '+(i+1)]),action)}
+function filters(){const t=T(),c=C();let h='';if(c&&t!=='periodo'&&t!=='powerbi'){if(t!=='agenda'){const ms=Object.entries(base.municipios);if(t==='indicador')ms.push(['SEMAD-MG','Estadual · SEMAD-MG'],['FEAM','Estadual · FEAM']);if(!ms.some(x=>x[0]===city))city=ms[0][0];h=choice('mun','Abrangência',ms,city)+choice('acao','Ação',Array.from({length:10},(_,i)=>[i+1,'Ação '+(i+1)]),action)}
  const arr=rows();if(!arr.some(([id])=>id===record))record=c===3?(arr[0]?.[0]||''):'';h+=choice('reg','Registro', [...(c>3?[['','Novo registro']]:[]),...arr.map(([id,r])=>[id,desc(r)])],record)}
  $('selectors').innerHTML=h;for(const name of ['mun','acao','reg']){const s=$('selectors').querySelector('[name="'+name+'"]');if(s)s.onchange=()=>{if(name==='mun'){city=s.value;record=''}if(name==='acao'){action=+s.value;record=''}if(name==='reg')record=s.value;filters()}}form()}
 function form(){const c=C(),t=T(),r=rows().find(x=>x[0]===record)?.[1]||{},cy=ed.ciclos.find(x=>x.id===c)||{};let h='';
- if(t==='periodo'){h=field('numero','Número do ciclo',c||Math.max(3,...ed.ciclos.map(x=>x.id))+1,'number',true)+field('nome','Nome do acompanhamento',cy.nome,'text',true)+field('inicio','Início',cy.inicio,'date',true)+field('fim','Fim',cy.fim,'date',true)}
+ if(t==='powerbi'){h=field('powerbi','Endereço do relatório no serviço Power BI',ed.powerbi||'','url')}
+ else if(t==='periodo'){h=field('numero','Número do ciclo',c||Math.max(3,...ed.ciclos.map(x=>x.id))+1,'number',true)+field('nome','Nome do acompanhamento',cy.nome,'text',true)+field('inicio','Início',cy.inicio,'date',true)+field('fim','Fim',cy.fim,'date',true)}
  else if(c===3&&!record){$('form').innerHTML='<p class="empty">Sem registro para esta seleção.</p>';return}
  else if(t==='agenda'){h=field('titulo','Evento ou marco',r.titulo,'text',true)+field('data','Data',r.data,'date',true)+field('tipo','Tipo do marco',r.tipo||'Evento','text',true)+field('situacao','Situação',r.situacao||'Programado','text',true)}
  else if(t==='indicador'){const allowed=base.catalogo.filter(k=>+k.acao.split(' ').pop()===action);if(!allowed.length){$('form').innerHTML='<p>Sem indicador cadastrado para a ação.</p>';return}
@@ -35,16 +36,21 @@ function form(){const c=C(),t=T(),r=rows().find(x=>x[0]===record)?.[1]||{},cy=ed
  if(t==='item'){if(c>3&&!record)h+=field('item','Código do bloco (ex.: Subação 1.1)','','text',true);h+=field('nome','Nome da ação ou subação',r.nome||r.item,'area',true)}
  else h+=field('atividade','Descrição da atividade',r.atividade,'area',true);
  h+=status(t==='item'?r.situacao_item:r.situacao)+field('responsavel','Responsável institucional',r.responsavel)+field('previsto','Término previsto ou ano',r.previsto)+field('real','Término registrado',r.real)}
- if(t!=='periodo')h+=field('arquivo','Referência para consulta pública',r.arquivo||'','text',true);
+ if(t!=='periodo'&&t!=='powerbi')h+=field('arquivo','Referência para consulta pública',r.arquivo||'','text',true);
  h+='<small>As informações salvas passam a fazer parte do painel público.</small><button class="active" type="submit" '+(token&&!busy?'':'disabled')+'>Publicar alteração</button>';$('form').innerHTML=h;
  if(c&&t==='periodo')$('form').elements.numero.readOnly=true;
 }
 function validateAndApply(next,d){
- const c=C(),t=T(),r=rows().find(x=>x[0]===record)?.[1];if(t==='periodo'){const id=Number(d.numero);if(!Number.isInteger(id)||id<4||id>999||d.fim<d.inicio)throw Error('Confira o número e as datas do ciclo.');if(!c&&next.ciclos.some(x=>x.id===id))throw Error('Este ciclo já existe.');const obj={id,nome:d.nome,inicio:d.inicio,fim:d.fim};next.ciclos=next.ciclos.filter(x=>x.id!==id).concat(obj).sort((a,b)=>a.id-b.id);return}
+ const c=C(),t=T(),r=rows().find(x=>x[0]===record)?.[1];if(t==='powerbi'){const url=d.powerbi.trim();if(url && new URL(url).origin!=='https://app.powerbi.com')throw Error('Informe o endereço institucional em https://app.powerbi.com/.');next.powerbi=url;return}
+ if(t==='periodo'){const id=Number(d.numero);if(!Number.isInteger(id)||id<4||id>999||d.fim<d.inicio)throw Error('Confira o número e as datas do ciclo.');if(!c&&next.ciclos.some(x=>x.id===id))throw Error('Este ciclo já existe.');const obj={id,nome:d.nome,inicio:d.inicio,fim:d.fim};next.ciclos=next.ciclos.filter(x=>x.id!==id).concat(obj).sort((a,b)=>a.id-b.id);return}
  if(t==='indicador'){d.valor=d.valor===''?null:Number(d.valor);if(d.valor!==null&&!Number.isFinite(d.valor))throw Error('Confira o valor numérico.')}
  if(t==='item'){d.situacao_item=d.situacao;delete d.situacao}
- if(t==='atividade')d.rotulo_atividade=d.atividade;
- if(c===3){next.ajustes??={};const k=t+'|'+record;next.ajustes[k]={...next.ajustes[k],...d};return}
+ if(t==='atividade'&&d.atividade!==r?.atividade)d.rotulo_atividade=d.atividade;
+ if(c===3){
+  const changes=Object.fromEntries(Object.entries(d).filter(([key,value])=>String(value??'')!==String(r[key]??'')));
+  if(!Object.keys(changes).length)throw Error('O registro já contém esses valores.');
+  next.ajustes??={};const k=t+'|'+record;next.ajustes[k]={...next.ajustes[k],...changes};return
+ }
  const bucket=t==='agenda'?'agenda':'registros';const id=record||crypto.randomUUID();let obj={...r,...d,id,ciclo:c};
  if(t!=='agenda'){Object.assign(obj,{kind:t,municipio_id:city,municipio:base.municipios[city]||city,acao_id:action});
  if(t==='item'){obj.item_id=r?.item_id||id;if(next.registros.some(x=>x.kind==='item'&&x.ciclo===c&&x.municipio_id===city&&x.acao_id===action&&x.item===obj.item&&x.id!==id))throw Error('Este bloco já existe. Selecione o registro para editá-lo.')}
@@ -55,5 +61,5 @@ $('connect').onclick=async()=>{try{token=$('token').value.trim();if(!token)throw
 $('logout').onclick=()=>{token='';$('token').value='';$('auth').textContent='Consulta';$('logout').hidden=true;form()};
 $('form').onsubmit=async e=>{e.preventDefault();if(!token||busy)return;try{const next=structuredClone(ed),d=Object.fromEntries(new FormData($('form')));validateAndApply(next,d);busy=true;$('form').querySelector('button').disabled=true;next.revisao=(ed.revisao||0)+1;const bytes=new TextEncoder().encode(JSON.stringify(next,null,2));let binary='';for(const v of bytes)binary+=String.fromCharCode(v);
  const result=await fetch(file,{method:'PUT',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify({message:'PCEA-MG · '+(C()||d.numero)+'º ciclo · '+T(),content:btoa(binary),sha,branch:'main'})});if(result.status===409||result.status===422)throw Error('A versão mudou. Recarregue a página antes de editar.');if(!result.ok)throw Error('O GitHub recusou a gravação ('+result.status+'). Confira Contents: Read and write e a proteção da branch main.');const res=await result.json();sha=res.content.sha;ed=next;base=aplicarRevisoes(structuredClone(original),ed);busy=false;setCycles(C()||d.numero);msg('Alteração publicada · revisão '+ed.revisao+' · commit '+res.commit.sha.slice(0,8))}catch(e){busy=false;msg(e.message);const b=$('form').querySelector('button');if(b)b.disabled=!token}};
-$('cy').onchange=setTypes;$('type').onchange=()=>{record='';filters()};(async()=>{const r=await fetch('./dados.json.gz');if(!r.ok)throw Error('Falha na leitura da base pública.');original=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();await readEd();setCycles(3)})().catch(e=>msg(e.message));
+$('cy').onchange=setTypes;$('type').onchange=()=>{record='';filters()};(async()=>{const r=await fetch('./dados.json.gz');if(!r.ok)throw Error('Falha na leitura da base pública.');original=await lerBasePublica(r);await readEd();setCycles(3)})().catch(e=>msg(e.message));
 
