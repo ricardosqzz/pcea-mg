@@ -8,18 +8,11 @@ Escolha o ciclo e um dos oito municípios na coluna esquerda. O símbolo do PCEA
 
 O seletor do gráfico alterna entre rosca e barras. Confira a unidade selecionada, ações e subações ou atividades, ao interpretar o denominador. Na aba Indicadores, escolha a ação e o indicador para consultar sua unidade, período e situação de apuração. A primeira apuração é semestral. A aba Calendário reúne prazos e eventos do ciclo. O controle no cabeçalho alterna entre claro e escuro e guarda a preferência no navegador.
 
-## Conferência do terceiro ciclo
+## Terceiro ciclo · v02
 
-| Recorte | Contagem |
-|---|---|
-| Consolidado parcial M80 de 02/12/2026 | 204 itens, sendo 80 ações municipais e 124 subações |
-| Situação no M80 | 20 concluídos, 109 em andamento, 73 não iniciados, 2 em definição e 0 com atraso explicitamente registrado |
-| Avanço no M80 | 129 de 204 itens, ou 63,2% |
-| Origem | 115 itens atualizados por cinco municípios e 89 com a situação histórica do segundo ciclo |
-| Atividades individualizadas | 492 |
-| Referências anteriores | 206 itens no executivo AEST de 27/10 e 202 na base detalhada anterior |
+A base M81 de 03/12/2026 reúne 195 itens (80 ações municipais e 115 subações) e 821 atividades nas oito planilhas. Há 19 itens concluídos, 115 em andamento, 58 não iniciados e três em definição. Dos 195, 134 apresentam avanço (68,7%). As bases anteriores registram 204 no M80 e 206 no executivo AEST.
 
-As dez ações do plano se repetem no acompanhamento municipal. Belo Horizonte, Ipatinga e Timóteo mantêm o histórico identificado até o recebimento das respectivas atualizações. Prazos previstos, conclusões registradas, cobertura da apuração e execução possuem campos e denominadores próprios.
+Os indicadores municipais dispõem de 34 resultados em 56 combinações, incluindo seis preliminares. Belo Horizonte, Ipatinga e Timóteo têm acompanhamento estrutural atualizado e indicadores municipais sem resposta. O gráfico por período identifica separadamente a primeira apuração publicada, as retificações documentadas e a segunda apuração.
 
 ## Editar e abrir um ciclo
 
@@ -30,3 +23,6 @@ As dez ações do plano se repetem no acompanhamento municipal. Belo Horizonte, 
 
 A sincronização para o Power BI está disponível na pasta institucional em `Sincronizar_GitHub.cmd`. Em seguida, use **Atualizar** no Desktop.
 
+## Comparação e exportação
+
+Na aba **Comparativo**, escolha a dimensão para ver os ciclos 1, 2 e 3 lado a lado. As opções incluem sete figuras gerais e o cronograma de cada um dos oito municípios. As composições admitem rosca e barras. Use PNG, SVG ou CSV para exportar a seleção. Em **Figuras do relatório**, o botão de download reúne as 17 figuras e os 11 anexos. O manifesto do ZIP registra o recorte, as fontes e os critérios de cada figura.

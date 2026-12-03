@@ -2,6 +2,7 @@ function aplicarRevisoes(base,ed){
  const updates=ed.ajustes||{},merge=(t,id,r)=>Object.assign(r,updates[t+'|'+id]||{});
  const parents=new Map();
  for(const r of base.expl){if(!r.atividade_id)parents.set(r.item_id,merge('item',r.item_id,r))}
+ for(const act of ed.registros||[]){if(act.ciclo===3&&act.kind==='atividade'){const p=parents.get(act.item_id);if(p&&!base.expl.some(r=>r.atividade_id===act.atividade_id))base.expl.push({...p,...act,origem:'Atualização do painel',ref:act.id})}}
  for(const r of base.expl){if(r.atividade_id){merge('atividade',r.atividade_id,r);const parent=parents.get(r.item_id);r.nome=parent.nome;r.situacao_item=parent.situacao_item}}
  for(const r of base.indic)merge('indicador',(r.municipio_id||r.entidade_apuradora)+'|'+r.codigo,r);
  base.agenda.forEach((r,i)=>merge('agenda',String(i),r));
