@@ -1,0 +1,3 @@
+function applyTheme(mode){const dark=mode==='escuro';document.documentElement.dataset.theme=mode;const button=document.getElementById('theme');if(button){button.textContent=dark?'☀ Claro':'☾ Escuro';button.setAttribute('aria-label',dark?'Ativar modo claro':'Ativar modo escuro');button.setAttribute('aria-pressed',String(dark))}try{localStorage.setItem('pcea-tema',mode)}catch{}}
+let preference;try{preference=localStorage.getItem('pcea-tema')}catch{}applyTheme(preference||(window.matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'claro'));document.getElementById('theme').onclick=()=>applyTheme(document.documentElement.dataset.theme==='escuro'?'claro':'escuro');
+
