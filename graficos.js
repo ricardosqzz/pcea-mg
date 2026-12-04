@@ -57,7 +57,7 @@ const Graficos = (() => {
    }
    const bars=modo!=='Rosca',left=compact?355:42;
    const maximo=Math.max(1,...f.values.flat());
-   y+=compact?22+(compactHeight-tableHeight)/2:bars?4:280;
+   y+=compact?22+(compactHeight-tableHeight)/2:bars?4:306;
    txt(left+13,y,'Categoria',17,700);
    f.panels.forEach((p,j)=>txt(centro(j),y,p,17,700,'middle'));
    y+=18;
