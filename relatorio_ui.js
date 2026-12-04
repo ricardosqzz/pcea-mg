@@ -1,4 +1,3 @@
-const basePlano='https://semad.mg.gov.br/documents/d/semad/deliberacao-normativa-copam-n-248-de-23-de-novembro-de-2023-2-pdf';
 const leis={
  ar:['Lei 14.850/2024','https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14850.htm'],
  cooperacao:['LC 140/2011, arts. 9º e 17','https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp140.htm'],
@@ -20,10 +19,15 @@ const objetivos=[null,
  ['Acompanhar a qualidade do ar por estação e a evolução das metas de redução de MP10, MP2,5 e O3.','padroes'],
  ['Avaliar o impacto cumulativo das fontes e capacitar equipes para analisar estudos de dispersão atmosférica.','ar']
 ];
+function baseDoPlano(){
+ const origem='https://sintse.tse.jus.br/documentos/2018/Nov/21/para-conhecimento-geral/resolucao-no-491-de-19-de-novembro-de-2018-dispoe-sobre-padroes-de-qualidade-do-ar';
+ const link=(url,titulo)=>'<a target="_blank" rel="noopener" href="'+E(url)+'">'+E(titulo)+'</a>';
+ return '<details class="base-plano"><summary>Base normativa do plano</summary><p>A '+link(origem,'Resolução CONAMA 491/2018, art. 5º')+' exigiu dos estados a elaboração do Plano de Controle de Emissões Atmosféricas. A '+link(leis.padroes[1],'Resolução CONAMA 506/2024')+' revogou esse dispositivo. A '+link(leis.ar[1],'Lei 14.850/2024, arts. 13 e 16')+' prevê os planos de gestão da qualidade do ar e estabelece o conteúdo mínimo do plano estadual.</p></details>'
+}
 function fichaAcao(id){
  const [objetivo,...normas]=objetivos[id];
- const links=[['DN COPAM 248/2023, art. 8º (base do plano)',basePlano],...normas.map(k=>leis[k])];
- return '<section class="action-brief"><strong>Objetivo da ação</strong><p>'+E(objetivo)+'</p><strong>Referências normativas</strong><div>'+links.map(([n,u])=>'<a target="_blank" rel="noopener" href="'+E(u)+'">'+E(n)+' ↗</a>').join('')+'</div></section>'
+ const links=normas.map(k=>leis[k]).map(([n,u])=>'<a target="_blank" rel="noopener" href="'+E(u)+'">'+E(n)+' ↗</a>').join('');
+ return '<section class="action-brief"><strong>Objetivo da ação</strong><p>'+E(objetivo)+'</p><strong>Referências normativas da ação</strong><div>'+links+'</div>'+baseDoPlano()+'</section>'
 }
 function notaProcesso(id){
  const dados=RT3.institucional.sei;const numero=dados[id]||dados[db.municipios[id]];
@@ -86,7 +90,7 @@ const exportaveis=new Map();
 function versaoPainel(){return 'v'+String(Math.max(Number(ext.versao_c3)||0,Number(RT3.versao.slice(1)))).padStart(2,'0')}
 function graficoPainel(f,modo=S.mode){
  exportaveis.set(f.id,[f,modo]);const g=Graficos.render(f,modo);
- return '<div class="rt-art">'+g.svg+'</div><div class="export-tools" aria-label="Exportar gráfico">'+['png','svg','csv'].map(t=>'<button type="button" data-export="'+f.id+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div>'
+ return '<div class="rt-art" tabindex="0" aria-label="'+E(f.titulo)+'">'+g.svg+'</div><div class="export-tools" aria-label="Opções do gráfico"><button type="button" data-ampliar="'+E(f.id)+'">Ampliar gráfico</button>'+['png','svg','csv'].map(t=>'<button type="button" data-export="'+f.id+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div>'
 }
 function recorteAtual(){
  return (S.c+'º ciclo')+' · '+(db.municipios[S.m]||'Consolidado geral')+(S.a?' · Ação '+S.a:'')+(S.item?' · '+(rowsFor().find(r=>r.item_id===S.item)?.item||''):'')+(S.act?' · atividade selecionada':'')
@@ -128,7 +132,7 @@ function galeria(){
  $('body').innerHTML='<div class="picker-layout">'+navegacao('Gráficos do relatório','figura',f.id,RT3.figuras.map(x=>[x.id,nome(x)+' · '+x.titulo+(x.tipo==='prazos'?' · '+x.sub:'')]))+'<section class="box"><div class="between"><h2>'+E(nome(f))+'</h2><button id="todosRT">Baixar os 28 gráficos (.zip)</button></div>'+(f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button data-rtmodo="'+m+'" aria-pressed="'+(rtModo===m)+'" class="'+(rtModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'')+graficoPainel(f,rtModo)+'<div id="erroExport" role="status"></div></section></div>';
  bind('figuraRT',k=>{rtSelecionada=k;render()});$('todosRT').onclick=async e=>{try{await Exportacao.lote(e.currentTarget)}catch(err){$('erroExport').textContent='Não foi possível gerar o pacote. '+err.message}}
 }
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(b?.dataset.figura){rtSelecionada=b.dataset.figura;render();focusRegistro('data-figura',rtSelecionada);return}if(b?.dataset.comparativo){comparacao=b.dataset.comparativo;render();focusRegistro('data-comparativo',comparacao);return}if(b?.dataset.comparar){comparacaoModo=b.dataset.comparar;render();return}if(b?.dataset.rtmodo){rtModo=b.dataset.rtmodo;render();return}if(!b?.dataset.export)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(b?.dataset.figura){rtSelecionada=b.dataset.figura;render();focusRegistro('data-figura',rtSelecionada);return}if(b?.dataset.comparativo){comparacao=b.dataset.comparativo;render();focusRegistro('data-comparativo',comparacao);return}if(b?.dataset.comparar){comparacaoModo=b.dataset.comparar;render();return}if(b?.dataset.rtmodo){rtModo=b.dataset.rtmodo;render();return}if(b?.dataset.ampliar){const par=exportaveis.get(b.dataset.ampliar);if(par){const arte=$('arte-ampliada');arte.innerHTML=Graficos.render(...par).svg;arte.scrollTop=0;arte.scrollLeft=0;$('grafico-ampliado').showModal()}return}if(!b?.dataset.export)return;
  const pair=exportaveis.get(b.dataset.export);if(!pair)return;b.disabled=true;try{await Exportacao.individual(...pair,b.dataset.formato)}catch(err){alert('Não foi possível exportar o gráfico. '+err.message)}finally{b.disabled=false}
 });
 function cadastroAtividade(){

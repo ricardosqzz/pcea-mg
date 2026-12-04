@@ -47,9 +47,9 @@ const Graficos = (() => {
    const compactHeight=Math.max(244,tableHeight);
    const inicio=y;
    if(modo==='Rosca')for(let j=0;j<n;j++){
-    const cx=compact?198:centro(j),cy=y+(compact?compactHeight/2:132),vs=f.values[j];if(!compact)txt(cx,y+3,f.panels[j],18,700,'middle');
+    const cx=compact?198:W*(j+.5)/n,cy=y+(compact?compactHeight/2:146),vs=f.values[j];if(!compact)txt(cx,y+3,f.panels[j],18,700,'middle');
     {
-     let a=-Math.PI/2;const rad=89,rotulos=[];
+     let a=-Math.PI/2;const rad=compact?96:102,rotulos=[];
      vs.forEach((v,i)=>{if(!v)return;const b=a+2*Math.PI*v/totals[j];if(v===totals[j])marks.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="'+color(f.cats[i],i)+'" stroke-width="40"/>');else marks.push('<path d="M '+(cx+rad*Math.cos(a))+' '+(cy+rad*Math.sin(a))+' A '+rad+' '+rad+' 0 '+(b-a>Math.PI?1:0)+' 1 '+(cx+rad*Math.cos(b))+' '+(cy+rad*Math.sin(b))+'" fill="none" stroke="'+color(f.cats[i],i)+'" stroke-width="40"/>');const ang=(a+b)/2;if(v/totals[j]>=.065)rotulos.push([cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)+5,fmt(v),color(f.cats[i],i)]);a=b});
      for(const [x,yy,v,cor] of rotulos)txt(x,yy,v,16,700,'middle',tintaRotulo(cor));
      txt(cx,cy+1,fmt(totals[j]),30,700,'middle');txt(cx,cy+24,f.unidade,15,400,'middle')
@@ -57,7 +57,7 @@ const Graficos = (() => {
    }
    const bars=modo!=='Rosca',left=compact?355:42;
    const maximo=Math.max(1,...f.values.flat());
-   y+=compact?22+(compactHeight-tableHeight)/2:bars?4:262;
+   y+=compact?22+(compactHeight-tableHeight)/2:bars?4:280;
    txt(left+13,y,'Categoria',17,700);
    f.panels.forEach((p,j)=>txt(centro(j),y,p,17,700,'middle'));
    y+=18;
