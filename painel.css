@@ -78,3 +78,12 @@ html[data-theme=escuro] .tag[data-situacao="concluido"]{--status-bg:#1a4230;--st
 .audit-line,.macro-row{display:flex;gap:14px;justify-content:space-between;align-items:baseline;border:0;border-bottom:1px solid var(--line);padding:9px 2px}.audit-line small,.macro-row small{display:block;color:var(--muted)}.macro-row{width:100%;text-align:left;justify-content:flex-start;color:var(--ink);background:transparent}.macro-row time{white-space:nowrap}
 @media(max-width:850px){.picker-layout{grid-template-columns:1fr}.picker-rail{position:static}.picker-layout>.box,.picker-main{min-height:0}.picker-rail>div{flex:none;height:auto;max-height:180px;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr))}}
 @media(max-width:550px){.audit-line{flex-direction:column;gap:2px}.sub-grid{grid-template-columns:1fr 1fr}.sub-grid .sub-link{padding:8px}.task-select .tag{white-space:normal}.shell main{min-width:0}}
+
+/* O espaço disponível pode diminuir quando a coluna de municípios está aberta. */
+.shell>main{container-type:inline-size;container-name:painel}
+@container painel (max-width:760px){
+ .picker-layout{grid-template-columns:minmax(0,1fr)}
+ .picker-rail{position:static}
+ .picker-rail>div{flex:none;height:auto;max-height:170px;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr))}
+ .picker-layout>.box,.picker-main{min-height:0}
+}
