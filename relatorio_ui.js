@@ -1,3 +1,32 @@
+const fichaIndicador={
+ A1_INV:['Inventários municipais','Parcela das etapas concluídas para elaborar o inventário de emissões do município.'],
+ A2_INV_ANALISE:['Análise de inventários','Parcela dos inventários atualizados que passaram pela análise estadual.'],
+ A3_MANUAL:['Manual de controle','Parcela das etapas concluídas para elaborar o manual de tecnologias de controle.'],
+ A4_FISC:['Fiscalização de fontes fixas','Proporção de empreendimentos fiscalizados no universo e no período informados. A FEAM tem acompanhamento documental próprio.'],
+ A5_INV_VEIC:['Inventários de tráfego','Parcela dos oito municípios com inventário veicular concluído. A meta anual acompanha as entregas de 2026.'],
+ A6_CEN:['Cenários de mobilidade','Número de cenários de avaliação ambiental elaborados no período.'],
+ A7_OP:['Operações de fiscalização','Número de operações de fiscalização de emissões veiculares realizadas no período.'],
+ A7_ETAPAS:['Implantação da fiscalização','Parcela das etapas concluídas para implantar a fiscalização veicular.'],
+ A8_EDAMB:['Educação ambiental','Número de ações de educação ambiental realizadas segundo o registro de cada município.'],
+ A9_MP10:['Qualidade do ar · MP10','Necessidade de redução de MP10 na estação de referência municipal. A série é anual.'],
+ A9_MP25:['Qualidade do ar · MP2,5','Necessidade de redução de MP2,5 na estação de referência municipal. A série é anual.'],
+ A9_O3:['Qualidade do ar · O3','Necessidade de redução de ozônio na estação de referência municipal. A série é anual.'],
+ A10_EDA:['Capacitação em EDA','Número de servidores com capacitação concluída para análise de estudos de dispersão atmosférica.']
+};
+function cartoesIndicadores(codes,raw){
+ let h='';
+ for(const nivel of [...new Set(codes.map(c=>c.nivel_apuracao))]){
+  const grupo=codes.filter(c=>c.nivel_apuracao===nivel);
+  h+='<section class="ind-grupo"><h2>'+E(nivel==='Municipal'?'Indicadores municipais':nivel==='Estadual'?'Indicadores estaduais':'Qualidade do ar por município')+'</h2><div class="ind-cards">';
+  for(const c of grupo){
+   const id=c.codigo_indicador,rs=raw.filter(r=>r.codigo===id&&(nivel!=='Municipal'||db.municipios[r.municipio_id])),nums=rs.filter(r=>typeof r.valor==='number');
+   const referencia=rs.some(r=>/referência anterior/i.test(r.qualificacao));
+   const valor=rs.length===1&&nums.length?fmt(nums[0].valor)+' '+(nums[0].unidade||''):rs.length?nums.length+'/'+rs.length:'Sem ficha';
+   const periodo=referencia?'Referência anterior':rs.length===1&&rs[0].qualificacao?rs[0].qualificacao:'Fichas com valor';
+   h+='<button class="ind-card" data-indicador="'+E(id)+'"><small>'+E(c.acao)+'</small><strong>'+E(fichaIndicador[id]?.[0]||c.indicador)+'</strong><b>'+E(valor)+'</b><span>'+E(rs.length?periodo:'Sem apuração neste recorte')+'</span></button>'
+  }h+='</div></section>'
+ }return h
+}
 let rtSelecionada='figura_05', rtModo='Rosca';
 const exportaveis=new Map();
 function versaoPainel(){return 'v'+String(ext.versao_c3||2).padStart(2,'0')}
@@ -17,11 +46,7 @@ function dashboardIndicadores(rows){
  const disponiveis=mun.filter(r=>typeof r.valor==='number'),prelim=disponiveis.filter(r=>/preliminar/i.test(r.qualificacao)).length;
  let h=mun.length?'<div class="ind-kpis">'+kpi(disponiveis.length+'/'+mun.length,'Resultados municipais disponíveis')+kpi(prelim,'Resultados preliminares')+kpi(mun.length-disponiveis.length,'Sem resultado numérico')+'</div>':'';
  if(S.c!==3)return h;
- if(!S.ind){
-  const opts=db.catalogo.filter(c=>codigos.includes(c.codigo_indicador)&&(!S.a||+c.acao.split(' ').pop()===S.a));
-  if(opts.length)h+='<div class="ind-cards">'+opts.map(c=>{const rr=mun.filter(r=>r.codigo===c.codigo_indicador),n=rr.filter(r=>typeof r.valor==='number').length;return '<button class="ind-card" data-indicador="'+E(c.codigo_indicador)+'"><small>'+E(c.acao)+'</small><b>'+E(c.indicador)+'</b><span>'+n+' de '+rr.length+' com resultado</span><progress max="'+(rr.length||1)+'" value="'+n+'"></progress></button>'}).join('')+'</div>';
-  return h
- }
+ if(!S.ind)return h;
  if(!codigos.includes(S.ind)||!mun.length)return h;
  const anteriores=db.semestre.filter(r=>r.codigo===S.ind&&r.municipio_id&&db.municipios[r.municipio_id]&&allowed(r));
  const revisoes=(db.revisoes_semestre||[]).filter(r=>r.codigo===S.ind&&(!S.m||r.municipio_id===S.m));

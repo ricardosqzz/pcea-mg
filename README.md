@@ -4,9 +4,9 @@
 
 ## Consultar
 
-Escolha o ciclo e um dos oito municípios na coluna esquerda. O símbolo do PCEA abre o consolidado geral. Na faixa horizontal, ∑ reúne as dez ações. Clique no número da ação e escolha uma subação ou o bloco de atividades diretamente vinculado à ação. A próxima caixa lista as atividades e abre as respectivas fichas. O ícone de documento mostra a referência disponível para aquele registro. As planilhas integrais e documentos de trabalho ficam na pasta institucional.
+Escolha o ciclo e um dos oito municípios na coluna esquerda. O símbolo do PCEA abre o consolidado geral. Na faixa horizontal, ∑ reúne as dez ações. Ao abrir uma ação, as subações e as atividades diretamente vinculadas aparecem por município. Clique numa subação para ver suas atividades. Clique no nome da atividade para abrir responsável, prazo e término registrado. O ícone de documento mostra a referência disponível para aquele registro. As planilhas integrais e documentos de trabalho ficam na pasta institucional.
 
-O seletor do gráfico alterna entre rosca e barras. Confira a unidade selecionada, ações e subações ou atividades, ao interpretar o denominador. Na aba Indicadores, escolha a ação e o indicador para consultar sua unidade, período e situação de apuração. A primeira apuração é semestral. A aba Calendário reúne prazos e eventos do ciclo. O controle no cabeçalho alterna entre claro e escuro e guarda a preferência no navegador.
+O seletor do gráfico alterna entre rosca e barras. Confira a unidade selecionada, ações e subações ou atividades, ao interpretar o denominador. Na aba Indicadores, escolha a ação e o indicador para consultar sua unidade, período e situação de apuração. A primeira apuração é semestral. No Calendário, filtre por município, ação, mês e tipo de registro. Um prazo com dia definido aparece na data prevista. Um término datado com situação concluída aparece na data de conclusão. Términos com situação divergente ficam em “Término a conferir”. Os marcos oficiais gerais acompanham a seleção. Use “Abrir registro” para acessar a ficha de origem. O controle no cabeçalho alterna entre claro e escuro e guarda a preferência no navegador.
 
 ## Terceiro ciclo · v02
 

@@ -26,21 +26,39 @@ const Graficos = (() => {
   if(f.tipo==='composicao'){
    const totals=f.values.map(sum),n=f.panels.length,compact=n===1&&modo==='Rosca',step=960/n;
    const inicio=y;
-   for(let j=0;j<n;j++){
-    const cx=compact?200:60+step*(j+.5),cy=y+117,vs=f.values[j];if(!compact)txt(cx,y+3,f.panels[j],18,700,'middle');
-    if(modo==='Rosca'){
-     let a=-Math.PI/2;const rad=72,rotulos=[];
-     vs.forEach((v,i)=>{if(!v)return;const b=a+2*Math.PI*v/totals[j];if(v===totals[j])marks.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="'+color(f.cats[i],i)+'" stroke-width="32"/>');else marks.push('<path d="M '+(cx+rad*Math.cos(a))+' '+(cy+rad*Math.sin(a))+' A '+rad+' '+rad+' 0 '+(b-a>Math.PI?1:0)+' 1 '+(cx+rad*Math.cos(b))+' '+(cy+rad*Math.sin(b))+'" fill="none" stroke="'+color(f.cats[i],i)+'" stroke-width="32"/>');const ang=(a+b)/2;if(v/totals[j]>=.065)rotulos.push([cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)+5,fmt(v),color(f.cats[i],i)]);a=b});
+   if(modo==='Rosca')for(let j=0;j<n;j++){
+    const cx=compact?200:60+step*(j+.5),cy=y+132,vs=f.values[j];if(!compact)txt(cx,y+3,f.panels[j],18,700,'middle');
+    {
+     let a=-Math.PI/2;const rad=89,rotulos=[];
+     vs.forEach((v,i)=>{if(!v)return;const b=a+2*Math.PI*v/totals[j];if(v===totals[j])marks.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="'+color(f.cats[i],i)+'" stroke-width="40"/>');else marks.push('<path d="M '+(cx+rad*Math.cos(a))+' '+(cy+rad*Math.sin(a))+' A '+rad+' '+rad+' 0 '+(b-a>Math.PI?1:0)+' 1 '+(cx+rad*Math.cos(b))+' '+(cy+rad*Math.sin(b))+'" fill="none" stroke="'+color(f.cats[i],i)+'" stroke-width="40"/>');const ang=(a+b)/2;if(v/totals[j]>=.065)rotulos.push([cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)+5,fmt(v),color(f.cats[i],i)]);a=b});
      for(const [x,yy,v,cor] of rotulos)txt(x,yy,v,16,700,'middle',tintaRotulo(cor));
-     txt(cx,cy+1,fmt(totals[j]),27,700,'middle');txt(cx,cy+24,f.unidade,15,400,'middle')
-    } else {let x=cx-step*.41;for(const [i,v] of vs.entries()){const w=totals[j]?step*.82*v/totals[j]:0;const cor=color(f.cats[i],i);rect(x,y+29,w,35,cor,f.cats[i]+': '+fmt(v));if(w>=fmt(v).length*10+10)txt(x+w/2,y+52,fmt(v),16,700,'middle',tintaRotulo(cor));x+=w}txt(cx,y+90,fmt(totals[j])+' '+f.unidade,19,700,'middle')}
+     txt(cx,cy+1,fmt(totals[j]),30,700,'middle');txt(cx,cy+24,f.unidade,15,400,'middle')
+    }
    }
-   const inicioLegenda=compact?362:44;
-   const coluna=j=>n===1?994:480+j*(495/(n-1));
-   y+=compact?20:modo==='Rosca'?237:125;
-   txt(inicioLegenda+10,y,'Categoria',16,700);f.panels.forEach((p,j)=>txt(coluna(j),y,p,16,700,'end'));y+=28;
-   f.cats.forEach((c,i)=>{const linhas=wrap(c,compact?55:39),altura=Math.max(compact?33:26,linhas.length*19+6);if(i%2===0)rect(inicioLegenda,y-17,1036-inicioLegenda,altura,'#F0F5F6');rect(inicioLegenda+11,y-11,13,13,color(c,i));linhas.forEach((l,j)=>txt(inicioLegenda+36,y+j*19,l,15));f.panels.forEach((p,j)=>{const v=f.values[j][i];txt(coluna(j),y,fmt(v)+' · '+fmt(totals[j]?100*v/totals[j]:0,true)+'%',16,400,'end');add(p,c,'',v,f.unidade,v,totals[j],'','')});y+=altura});
-   if(compact)y=Math.max(y,inicio+218);
+   const bars=modo!=='Rosca',left=compact?355:42;
+   const first=compact?760:345,colW=(1038-first)/n,centro=j=>first+colW*(j+.5);
+   const maximo=Math.max(1,...f.values.flat());
+   y+=compact?22:bars?4:262;
+   txt(left+13,y,'Categoria',17,700);
+   f.panels.forEach((p,j)=>txt(centro(j),y,p,17,700,'middle'));
+   y+=18;
+   f.cats.forEach((cat,i)=>{
+    const linhas=wrap(cat,compact?44:32),altura=Math.max(bars?48:34,linhas.length*19+10);
+    if(i%2===0)rect(left,y,1038-left,altura,'#F0F5F6');
+    const mid=y+altura/2,cor=color(cat,i);
+    rect(left+13,mid-6,12,12,cor);
+    linhas.forEach((l,k)=>txt(left+37,mid+5+(k-(linhas.length-1)/2)*19,l,16));
+    f.panels.forEach((p,j)=>{
+     const v=f.values[j][i],porcento=fmt(totals[j]?100*v/totals[j]:0,true)+'%';
+     if(bars){
+      const xx=first+colW*j+16,largura=colW-32;
+      txt(xx,mid-2,fmt(v),16,700);txt(xx+largura,mid-2,porcento,15,400,'end',cinza);
+      rect(xx,mid+5,largura,9,'#DFE6E9');if(v)rect(xx,mid+5,largura*v/maximo,9,cor,cat+' · '+p+' · '+fmt(v))
+     }else txt(centro(j),mid+5,fmt(v)+' · '+porcento,16,500,'middle');
+     add(p,cat,'',v,f.unidade,v,totals[j],'','')
+    });y+=altura
+   });
+   if(compact)y=Math.max(y,inicio+250);
   }else if(f.tipo==='prazos'){
    legend(f.cats);const max=Math.max(...f.values.flat().map(sum),1);const bound=max<8?Math.ceil(max/2)*2:Math.ceil(max/4)*4;const top=y;
    f.values.forEach((panel,j)=>{const left=55+j*338;txt(left,top,f.panels[j]+' · '+sum(panel.map(sum))+' itens',19,700);
