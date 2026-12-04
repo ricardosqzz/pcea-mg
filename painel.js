@@ -147,7 +147,7 @@ function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a
   if(f)h+='<section class="box">'+graficoPainel({...f,rows:f.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])})+'</section>'
  }
  if(S.c===3&&S.ind==='A4_FISC'){
-  h+=notaProcesso('FEAM')+'<button data-abrir-feam>Ver autos e prioridades da FEAM ›</button>';
+  h+=notaProcesso('FEAM')+((!S.m||S.m==='TIMOTEO')?note(RT3.institucional.referencia):'')+'<button data-abrir-feam>Ver autos e prioridades da FEAM ›</button>';
   const f=RT3.figuras.find(f=>f.id==='figura_11'),p=f.panels.find(p=>p.nome.includes('FEAM'));
   h+='<section class="box">'+graficoPainel({...f,id:'feam_documental',titulo:'Cobertura documental da FEAM',sub:'Fiscalização estadual',panels:[{...p,rows:p.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])}]})+'</section>'
  }
