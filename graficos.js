@@ -20,14 +20,34 @@ const Graficos = (() => {
   function wrap(s,max){let lines=[],last='';for(const w of String(s||'').split(/\s+/)){if(last&&last.length+w.length>max){lines.push(last);last=''}last+=(last?' ':'')+w}if(last)lines.push(last);return lines}
   const title=f.sub&&!(f.tipo==='composicao'&&f.panels.length===3)?f.titulo+' - '+f.sub:f.titulo;
   let y=42;for(const s of wrap(title,64)){txt(44,y,s,27,700);y+=34}y+=19;
-  const legend=(cats)=>{let x=48;for(const [i,c] of cats.entries()){const w=c.length*9+44;if(x+w>1030){x=48;y+=25}rect(x,y-10,12,12,color(c,i));txt(x+20,y+1,c,15);x+=w}y+=30};
+  function legendaCentral(entries,round=false){
+   let row=[],width=0;
+   function draw(){
+    let x=(W-width)/2;
+    for(const [nome,cor,w] of row){
+     if(round)dot(x+6,y-4,6,cor);else rect(x,y-10,12,12,cor);
+     txt(x+19,y+1,nome,15);x+=w+22
+    }
+    y+=26;row=[];width=0
+   }
+   for(const [nome,cor] of entries){
+    const w=19+Array.from(nome).reduce((n,c)=>n+(/[ilI1 .,]/.test(c)?4:/[MW@]/.test(c)?12:8),0);
+    if(row.length&&width+22+w>990)draw();
+    width+=(row.length?22:0)+w;row.push([nome,cor,w])
+   }
+   if(row.length)draw();y+=4
+  }
+  const legend=cats=>legendaCentral(cats.map((c,i)=>[c,color(c,i)]));
   const axis=(left,width,max,pc,xY=y)=>{line(left,xY,left+width,xY);for(let i=0;i<=4;i++){const v=max*i/4;if(!pc&&!Number.isInteger(v))continue;line(left+width*i/4,xY,left+width*i/4,xY+5);txt(left+width*i/4,xY+22,fmt(v)+(pc?'%':''),13,400,'middle',cinza)}};
   const statusText=r=>r.v==null?(/pendente/i.test(r.estado||'')?'Sem atualização':r.estado||'Sem informação'):fmt(r.v,f.unidade==='%')+(f.unidade==='%'?'%':'')+(r.d!=null?' · '+r.n+'/'+r.d:'')+(/preliminar/i.test(r.estado||'')?' · preliminar':'')+(r.estado==='1º semestre'?' · 1º sem.':'');
   if(f.tipo==='composicao'){
-   const totals=f.values.map(sum),n=f.panels.length,compact=n===1&&modo==='Rosca',step=960/n;
+   const totals=f.values.map(sum),n=f.panels.length,compact=n===1&&modo==='Rosca';
+   const first=compact?760:335,colW=(1038-first)/n,centro=j=>first+colW*(j+.5);
+   const tableHeight=40+f.cats.reduce((h,c)=>h+Math.max(34,wrap(c,44).length*19+10),0);
+   const compactHeight=Math.max(244,tableHeight);
    const inicio=y;
    if(modo==='Rosca')for(let j=0;j<n;j++){
-    const cx=compact?200:60+step*(j+.5),cy=y+132,vs=f.values[j];if(!compact)txt(cx,y+3,f.panels[j],18,700,'middle');
+    const cx=compact?198:centro(j),cy=y+(compact?compactHeight/2:132),vs=f.values[j];if(!compact)txt(cx,y+3,f.panels[j],18,700,'middle');
     {
      let a=-Math.PI/2;const rad=89,rotulos=[];
      vs.forEach((v,i)=>{if(!v)return;const b=a+2*Math.PI*v/totals[j];if(v===totals[j])marks.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="'+color(f.cats[i],i)+'" stroke-width="40"/>');else marks.push('<path d="M '+(cx+rad*Math.cos(a))+' '+(cy+rad*Math.sin(a))+' A '+rad+' '+rad+' 0 '+(b-a>Math.PI?1:0)+' 1 '+(cx+rad*Math.cos(b))+' '+(cy+rad*Math.sin(b))+'" fill="none" stroke="'+color(f.cats[i],i)+'" stroke-width="40"/>');const ang=(a+b)/2;if(v/totals[j]>=.065)rotulos.push([cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)+5,fmt(v),color(f.cats[i],i)]);a=b});
@@ -36,9 +56,8 @@ const Graficos = (() => {
     }
    }
    const bars=modo!=='Rosca',left=compact?355:42;
-   const first=compact?760:345,colW=(1038-first)/n,centro=j=>first+colW*(j+.5);
    const maximo=Math.max(1,...f.values.flat());
-   y+=compact?22:bars?4:262;
+   y+=compact?22+(compactHeight-tableHeight)/2:bars?4:262;
    txt(left+13,y,'Categoria',17,700);
    f.panels.forEach((p,j)=>txt(centro(j),y,p,17,700,'middle'));
    y+=18;
@@ -58,7 +77,7 @@ const Graficos = (() => {
      add(p,cat,'',v,f.unidade,v,totals[j],'','')
     });y+=altura
    });
-   if(compact)y=Math.max(y,inicio+250);
+   if(compact)y=Math.max(y,inicio+compactHeight);
   }else if(f.tipo==='prazos'){
    legend(f.cats);const max=Math.max(...f.values.flat().map(sum),1);const bound=max<8?Math.ceil(max/2)*2:Math.ceil(max/4)*4;const top=y;
    f.values.forEach((panel,j)=>{const left=55+j*338;txt(left,top,f.panels[j]+' · '+sum(panel.map(sum))+' itens',19,700);
@@ -84,7 +103,7 @@ const Graficos = (() => {
    for(const e of ends.slice().reverse()){e.label=Math.min(e.label,ceiling);ceiling=e.label-20}
    for(const e of ends){line(right+5,e.yy,right+20,e.label,e.cor);txt(right+25,e.label+5,fmt(e.v,true)+'%',14,700)}
    y=top+height+65;
-   let x=50;f.rows.forEach((r,i)=>{if(r.vs.every(p=>p.v==null||p.v<=0))return;const w=r.nome.length*8+48;if(x+w>1010){x=50;y+=26}dot(x,y-5,6,pal[i]);txt(x+15,y,r.nome,15);x+=w});y+=34;
+   legendaCentral(f.rows.map((r,i)=>[r.nome,pal[i],r.vs]).filter(([,cor,vs])=>vs.some(p=>p.v>0)),true);
   }
   const H=y+10,svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(title)+'"><title>'+esc(title)+'</title><rect width="'+W+'" height="'+H+'" fill="white"/><g font-family="Arial, sans-serif">'+marks.join('')+'</g></svg>';
   return {svg,csv:csv.map(r=>r.map(v=>'"'+String(v??'').replace(/\u2014/g,'-').replace(/"/g,'""')+'"').join(';')).join('\r\n'),w:W,h:H}
