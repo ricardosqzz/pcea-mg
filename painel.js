@@ -8,7 +8,7 @@ const fmt=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1});
 const E=v=>String(v??'').replace(/\u2014/g,'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plain=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const date=v=>/^\d{4}-\d{2}-\d{2}/.test(v||'')?v.slice(0,10).split('-').reverse().join('/'):String(v||'Sem registro');
-const label=v=>({iniciado:'Em andamento','em andamento':'Em andamento',concluido:'Concluído',atrasado:'Atrasado','em atraso':'Atrasado','nao iniciado':'Não iniciado','em definicao':'Em definição',cancelado:'Cancelado'}[plain(v)]||v||'Sem situação informada');
+const label=v=>({iniciada:'Em andamento',concluida:'Concluído','nao iniciada':'Não iniciado','a iniciar':'Não iniciado',atrasada:'Atrasado',iniciado:'Em andamento','em andamento':'Em andamento',concluido:'Concluído',atrasado:'Atrasado','em atraso':'Atrasado','nao iniciado':'Não iniciado','em definicao':'Em definição',cancelado:'Cancelado'}[plain(v)]||v||'Sem situação informada');
 const opt=(v,t,sel)=>'<option value="'+E(v)+'"'+(String(v)===String(sel)?' selected':'')+'>'+E(t)+'</option>';
 const cityName=r=>db.municipios[r.municipio_id]||r.entidade_apuradora||r.municipio||'Estadual';
 const allowed=r=>(!S.m||r.municipio_id===S.m)&&(!S.a||+r.acao_id===S.a);
@@ -44,6 +44,7 @@ const navIcons={
  'Figuras do relatório':'M3 4h18v16H3z M6 16l4-5 3 3 4-6 2 3',
  'Indicadores':'M3 17a9 9 0 1 1 18 0 M12 15l4-6 M5 18h14',
  'Calendário':'M3 6h18v15H3z M3 10h18 M8 3v5 M16 3v5',
+ 'FEAM':'M3 20h18 M5 18V8l7-5 7 5v10 M9 18v-6h6v6',
  'Documentos':'M5 3h9l5 5v13H5z M14 3v6h5 M8 13h8 M8 17h6'
 };
 function conferencia(){
@@ -79,17 +80,20 @@ function listaDaAcao(items,all){
  }
  function fichaSub(r){
   const n=atividades(r).length;
-  return '<button class="sub-link" data-item="'+E(r.item_id)+'"><span class="task-text"><small>'+E(r.item)+'</small><strong>'+E(r.nome||r.item)+'</strong></span>'+tag(r.situacao_item)+'<span class="sub-n">'+n+' '+(n===1?'atividade':'atividades')+' ›</span></button>'
+  return '<button class="sub-link" data-item="'+E(r.item_id)+'" aria-pressed="'+(r.item_id===S.item)+'"><span class="task-text"><small>'+E(r.item)+'</small><strong>'+E(r.nome||r.item)+'</strong></span>'+tag(r.situacao_item)+'<span class="sub-n">'+n+' '+(n===1?'atividade':'atividades')+' ›</span></button>'
  }
  let h='<section class="box route"><div class="between"><div><small>Ação '+S.a+'</small><h2>'+E(actions[S.a])+'</h2></div>'+(S.c>=3?cadastroAtividade():'')+'</div>';
+ h+=fichaAcao(S.a);
  if(parent&&sub(parent)){
+  const irmas=items.filter(r=>r.municipio_id===parent.municipio_id&&sub(r));
+  h+='<nav class="sub-grid" aria-label="Selecionar subação">'+irmas.map(fichaSub).join('')+'</nav>';
   h+='<button class="route-back" data-voltar="acao">‹ Voltar à ação '+S.a+'</button><div class="route-focus"><small>'+E(cityName(parent))+' · '+E(parent.item)+'</small><h3>'+E(parent.nome||parent.item)+'</h3>'+tag(parent.situacao_item)+doc(parent,parent.item)+'</div><h3>Atividades ('+atividades(parent).length+')</h3>'+listaAtividades(parent)
  }else{
   for(const m of [...new Set(items.map(r=>r.municipio_id))].sort((a,b)=>String(db.municipios[a]).localeCompare(db.municipios[b],'pt-BR'))){
    if(parent&&!S.m&&m!==parent.municipio_id)continue;
    const regs=items.filter(r=>r.municipio_id===m),subs=regs.filter(sub),principais=regs.filter(r=>!sub(r));let conteudo='';
    if(principais.length)conteudo+='<div class="parent-meta">'+tag(principais[0].situacao_item)+doc(principais[0],principais[0].item)+'</div>';
-   if(subs.length)conteudo+='<h3>Subações ('+subs.length+')</h3>'+subs.map(fichaSub).join('');
+   if(subs.length)conteudo+='<h3>Subações ('+subs.length+')</h3><nav class="sub-grid" aria-label="Subações">'+subs.map(fichaSub).join('')+'</nav>';
    for(const p of principais)if(!subs.length||atividades(p).length)conteudo+='<h3>'+(subs.length?'Atividades diretas da ação':'Atividades')+' ('+atividades(p).length+')</h3>'+listaAtividades(p);
    h+=(S.m?conteudo:'<section class="route-city"><h3>'+E(db.municipios[m]||cityName(regs[0]))+'</h3>'+conteudo+'</section>')
   }
@@ -106,6 +110,7 @@ function plan(){
  const statuses=executive?[['Não iniciado',metric.nao_iniciado],['Em andamento',metric.em_andamento],['Concluído',metric.concluido],['Em definição',metric.em_definicao],['Atrasado',metric.atrasado]].filter(x=>x[1]>0):group(unit==='Atividades'?view.filter(r=>r.atividade_id).map(r=>label(r.situacao)):it.map(r=>label(r.situacao_item)));
  const itemTotal=executive?metric.total_itens:it.length;
  let html='';
+ if(S.m)html+=notaProcesso(S.m);
  const detalheFim=html.length;
  html+='<div class="kpis">'+kpi(itemTotal,executive?'Ações e subações do plano':S.c>3?'Itens com situação registrada':'Ações e subações no recorte')+kpi(acts.length||((S.c===1||S.c===2)?'Sem registro':0),'Atividades documentadas no bloco ou recorte')+(executive?kpi(fmt(100*metric.com_avanco/metric.total_itens)+'%','Itens com avanço'):'')+'</div>';
  if(executive && S.c===3)html+=conferencia();
@@ -124,31 +129,32 @@ function plan(){
  $('body').innerHTML=html+detalhe+graficosDaAcao; bind('basis',v=>{S.hist=v==='anterior';reset();render()});bind('unit',v=>{S.unit=v;render()});
 }
 function focusRegistro(attr,id){if(!document.querySelectorAll)return;Array.from(document.querySelectorAll('['+attr+']')).find(b=>b.getAttribute(attr)===id)?.focus({preventScroll:true})}
-function pickItem(id){const anterior=S.item;S.item=id;S.act='';S.unit='';render();if(id)document.querySelector('.route-back')?.focus?.();else focusRegistro('data-item',anterior)}
+function pickItem(id){const anterior=S.item;S.item=id;S.act='';S.unit='';render();focusRegistro('data-item',id||anterior)}
 function pickAct(id){const r=rowsFor().find(x=>x.atividade_id===id);if(!r)return;const closing=S.act===id;S.item=closing&&!/^suba/i.test(r.item||'')?'':r.item_id;S.act=closing?'':id;S.unit='';render();focusRegistro('data-act',id)}
 function indicatorRows(){return (S.c===2?db.semestre:S.c===3?db.indic:S.c>3?ext.registros.filter(r=>r.ciclo===S.c&&r.kind==='indicador'):[]).filter(allowed)}
 function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a||+r.acao.split(' ').pop()===S.a);const rows=raw.filter(r=>!S.ind||r.codigo===S.ind);
- const values=group(rows.map(r=>r.qualificacao||'Sem qualificação'));let h='<div class="filters"><label>Indicador<select id="indsel">'+opt('','Todos os indicadores do recorte',S.ind)+codes.map(r=>opt(r.codigo_indicador,r.codigo_indicador+' · '+r.indicador,S.ind)).join('')+'</select></label></div>';
+ const values=group(rows.map(r=>r.qualificacao||'Sem qualificação'));let h='<div class="picker-layout">'+navegacao('Indicadores','indicador',S.ind,[['','Visão geral'],...codes.map(r=>[r.codigo_indicador,nomeIndicador(r.codigo_indicador)])])+'<div class="picker-main">';
  if(S.c!==3)h+=note(S.c===2?'Primeiro agrupamento, janeiro a junho de 2026. A cobertura institucional validada é de 50/79 combinações aplicáveis (63,3%). A Ação 9 conserva a referência anual.':S.c===3?'Segunda apuração, julho a setembro de 2026. As fichas recebidas são preliminares.':'Os resultados são apresentados para o ciclo selecionado.');
  if(!S.ind){
   h+=dashboardIndicadores(rows)+cartoesIndicadores(codes,raw);
-  $('body').innerHTML=h;bind('indsel',v=>{S.ind=v;render()});return
+  $('body').innerHTML=h+'</div></div>';return
  }
  const c=codes.find(c=>c.codigo_indicador===S.ind),ficha=fichaIndicador[S.ind];
- h+='<section class="box ind-intro"><button class="route-back" data-indicador="">‹ Todos os indicadores</button><small>'+E(c?.acao)+' · '+E(c?.nivel_apuracao)+'</small><h2>'+E(ficha?.[0]||c?.indicador)+'</h2><p>'+E(ficha?.[1]||c?.indicador)+'</p></section>';
+ h+='<section class="box ind-intro"><button class="route-back" data-indicador="">‹ Todos os indicadores</button><small>'+E(c?.acao)+' · '+E(c?.nivel_apuracao)+'</small><h2>'+E(nomeIndicador(S.ind))+'</h2><p>'+E(ficha?.[1]||c?.indicador)+'</p></section>';
  h+=dashboardIndicadores(rows);
  if(S.c===3&&S.ind.startsWith('A9_')){
   const f=RT3.figuras.find(f=>f.id===({A9_MP10:'anexo_IX',A9_MP25:'anexo_X',A9_O3:'anexo_XI'})[S.ind]);
   if(f)h+='<section class="box">'+graficoPainel({...f,rows:f.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])})+'</section>'
  }
  if(S.c===3&&S.ind==='A4_FISC'){
+  h+=notaProcesso('FEAM')+'<button data-abrir-feam>Ver autos e prioridades da FEAM ›</button>';
   const f=RT3.figuras.find(f=>f.id==='figura_11'),p=f.panels.find(p=>p.nome.includes('FEAM'));
   h+='<section class="box">'+graficoPainel({...f,id:'feam_documental',titulo:'Cobertura documental da FEAM',sub:'Fiscalização estadual',panels:[{...p,rows:p.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])}]})+'</section>'
  }
  h+=chartBox('Situação da apuração',values,'registros','Cada ficha mantém a qualificação original. A distribuição mostra registros por situação de apuração.');
  if(S.ind==='A5_INV_VEIC'&&[2,3].includes(S.c))h+=note('Corte semestral validado · 2 de 8 municípios no acumulado e 1 de 3 inventários previstos para 2026.');
  if(S.ind&&!(S.c===3&&['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'].includes(S.ind))){for(const un of new Set(rows.map(r=>r.unidade))){const rr=rows.filter(r=>r.unidade===un);const f={id:'indicador_'+S.ind+'_'+String(un||'').replace(/[^a-z0-9]/gi,'')+'_c'+S.c,tipo:'barras',titulo:rr[0].indicador,sub:recorteAtual(),unidade:un||'unidades',panels:[{nome:'',rows:rr.map(r=>({nome:cityName(r),v:r.valor,estado:r.qualificacao}))}],nota:'A situação documental acompanha cada resultado.',fonte:'Fonte: fichas de indicadores do PCEA-MG.'};h+='<section class="box"><h2>Valores informados</h2>'+graficoPainel(f)+'</section>'}}
- h+='<details class="box ind-detalhes" '+(S.ind?'open':'')+'><summary>Fichas de apuração ('+rows.length+')</summary><div class="list">'+(rows.map(r=>'<div class="record"><div class="between"><b>'+E(cityName(r))+' · '+E(r.codigo)+'</b>'+doc(r,r.indicador)+'</div><p>'+E(r.indicador)+'</p>'+details([['Resultado',r.valor==null||r.valor===''?'Sem resultado numérico':fmt(r.valor)+' '+(r.unidade||'')],['Situação da apuração',r.qualificacao],['Período',r.periodo]])+'</div>').join('')||empty('Sem resultado registrado para o período e o recorte selecionados.'))+'</div></details>';$('body').innerHTML=h;bind('indsel',v=>{S.ind=v;render()})
+ h+='<details class="box ind-detalhes" '+(S.ind?'open':'')+'><summary>Fichas de apuração ('+rows.length+')</summary><div class="list">'+(rows.map(r=>'<div class="record"><div class="between"><b>'+E(cityName(r))+' · '+E(nomeIndicador(r.codigo))+'</b>'+doc(r,r.indicador)+'</div><p>'+E(r.indicador)+'</p>'+details([['Resultado',r.valor==null||r.valor===''?'Sem resultado numérico':fmt(r.valor)+' '+(r.unidade||'')],['Situação da apuração',r.qualificacao],['Período',r.periodo]])+'</div>').join('')||empty('Sem resultado registrado para o período e o recorte selecionados.'))+'</div></details>';$('body').innerHTML=h+'</div></div>'
 }
 function evidence(){const evidence=S.c===3?[...db.evid,...db.dec,...db.audit]:[];const rec=indicatorRows().filter(r=>r.arquivo);const rows=[...evidence.filter(allowed),...rec,...uniq(rowsFor().filter(allowed),'arquivo')];$('body').innerHTML='<section class="box"><h2>Registros documentais</h2><div class="list">'+(rows.map(r=>'<div class="row"><div><b>'+E(r.informacao||r.decisao||r.divergencia||r.indicador||r.arquivo||r.item)+'</b><small>'+E(cityName(r))+'</small></div>'+doc(r)+'</div>').join('')||empty('Sem documento neste recorte.'))+'</div></section>'}
 function dataCalendario(value){
@@ -172,6 +178,7 @@ function events(){
   if(i<db.agenda.length&&r.tipo==='Prazo de atividade'&&!r.revisao_manual&&!ext.ajustes?.['agenda|'+i])continue;
   const data=dataCalendario(r.data);if(data)out.push({...r,data,grupo:'Agenda oficial'})
  }
+ if(S.c===3)for(const r of RT3.institucional.macro)out.push({...r,tipo:'Marco do cronograma de 12/08/2026',grupo:'Agenda oficial',arquivo:'Cronograma_PCEA.xlsx'});
  return out.filter(r=>(!S.m||r.municipio_id===S.m||r.grupo==='Agenda oficial'&&!r.municipio_id)&&(!S.a||+r.acao_id===S.a||r.grupo==='Agenda oficial'&&!r.acao_id)).sort((a,b)=>a.data.localeCompare(b.data)||a.titulo.localeCompare(b.titulo,'pt-BR'))
 }
 const categoriasAgenda=['Prazo previsto','Conclusão registrada','Término a conferir','Agenda oficial'];
@@ -185,14 +192,14 @@ function calendar(){
  const meses=[...new Set(all.map(r=>r.data.slice(0,7)))];
  const salto='<label>Mês com registros<select id="agenda-mes">'+opt('','Escolher mês',S.mes)+meses.map(v=>opt(v,v.slice(5)+'/'+v.slice(0,4),S.mes)).join('')+'</select></label>';
  const filtros=['',...categoriasAgenda].map(t=>'<button data-agenda-tipo="'+E(t)+'" aria-pressed="'+((S.agendaTipo||'')===t)+'">'+E(t||'Todos')+' <b>'+(t?mes.filter(r=>r.grupo===t).length:mes.length)+'</b></button>').join('');
- $('body').innerHTML='<section class="box"><div class="boxhead"><h2>Calendário do PCEA</h2><div class="month-nav"><button data-mes="-1" aria-label="Mês anterior">‹</button><input id="month" type="month" aria-label="Mês" value="'+S.mes+'"><button data-mes="1" aria-label="Próximo mês">›</button></div></div><div class="agenda-tipos">'+salto+filtros+'</div><div class="cal agenda-grid">'+grid+'</div></section><section class="box"><div class="between"><h2>'+E(S.dia?date(S.dia):'Registros do mês')+'</h2>'+(S.dia?'<button data-clear-day>Ver mês inteiro</button>':'')+'</div>'+ (list.map(r=>'<article class="agenda-row"><time>'+date(r.data)+'</time><div><small>'+E([r.grupo==='Agenda oficial'?r.tipo:r.grupo,db.municipios[r.municipio_id]||'Plano geral',r.item|| (r.acao_id?'Ação '+r.acao_id:'')].filter(Boolean).join(' · '))+'</small><strong>'+E(r.titulo)+'</strong>'+tag(r.situacao)+'</div>'+(r.item_id?'<button data-agenda-item="'+E(r.item_id)+'" data-agenda-act="'+E(r.atividade_id||'')+'">Abrir registro ›</button>':doc(r,r.titulo))+'</article>').join('')||empty('Nenhum registro datado para este período e filtro.'))+'</section>';
+ $('body').innerHTML=(S.c===3?macroAgenda():'')+'<section class="box"><div class="boxhead"><h2>Calendário do PCEA</h2><div class="month-nav"><button data-mes="-1" aria-label="Mês anterior">‹</button><input id="month" type="month" aria-label="Mês" value="'+S.mes+'"><button data-mes="1" aria-label="Próximo mês">›</button></div></div><div class="agenda-tipos">'+salto+filtros+'</div><div class="cal agenda-grid">'+grid+'</div></section><section class="box"><div class="between"><h2>'+E(S.dia?date(S.dia):'Registros do mês')+'</h2>'+(S.dia?'<button data-clear-day>Ver mês inteiro</button>':'')+'</div>'+ (list.map(r=>'<article class="agenda-row"><time>'+date(r.data)+'</time><div><small>'+E([r.grupo==='Agenda oficial'?r.tipo:r.grupo,db.municipios[r.municipio_id]||'Plano geral',r.item|| (r.acao_id?'Ação '+r.acao_id:'')].filter(Boolean).join(' · '))+'</small><strong>'+E(r.titulo)+'</strong>'+tag(r.situacao)+'</div>'+(r.item_id?'<button data-agenda-item="'+E(r.item_id)+'" data-agenda-act="'+E(r.atividade_id||'')+'">Abrir registro ›</button>':doc(r,r.titulo))+'</article>').join('')||empty('Nenhum registro datado para este período e filtro.'))+'</section>';
  bind('agenda-mes',v=>{if(v){S.mes=v;S.dia='';render()}});bind('month',v=>{if(v){S.mes=v;S.dia='';render()}})
 }
 function render(){documents=[];exportaveis.clear();db.periodos['3']='3º ciclo · '+versaoPainel();$('cycle').innerHTML=[...Object.entries(db.periodos).map(([id,n])=>opt(id,n,S.c)),...ext.ciclos.map(x=>opt(x.id,x.id+'º ciclo · '+x.nome,S.c))].join('');
  menu($('cities'),['',...names].map(k=>[k,db.municipios[k]||'Consolidado geral','<img class="seal '+(k?'':'plan')+'" src="'+(k?db.brasoes[k].imagem:db.logo)+'" alt=""><span>'+E(db.municipios[k]||'Consolidado geral')+'</span>']),S.m,setCity,'city');
  menu($('actions'),actions.map((n,i)=>[i,(i?'Ação '+i+' · ':'')+n,i?String(i):'∑']),S.a,setAction,'circle');menu($('tabs'),Object.entries(navIcons).map(([t,p])=>[t,t,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+p+'"/></svg><span>'+E(t)+'</span>']),S.tab,changeTab,'tab');$('context').textContent=(S.c+'º ciclo')+(S.tab==='Calendário'?' · Agenda geral':' · '+S.tab);$('title').textContent=S.tab==='Calendário'?'Agenda do plano':db.municipios[S.m]||'Consolidado geral';$('actionbox').hidden=false;$('cities').hidden=false;
- const cmp=S.tab==='Comparativo',rel=S.tab==='Figuras do relatório';if(rel||cmp){$('actionbox').hidden=true;$('cities').hidden=true;$('title').textContent=cmp?'Comparativo dos três ciclos':'Gráficos para apresentação e relatório';$('context').textContent=cmp?'1º, 2º e 3º ciclos':'3º ciclo'} $('cycle').disabled=rel||cmp;document.querySelector('.shell').classList.toggle('full-report',rel||cmp); if(cmp)comparativo();else if(rel)galeria();else if(S.tab==='Acompanhamento')plan();else if(S.tab==='Indicadores')indicators();else if(S.tab==='Calendário')calendar();else evidence()}
-$('body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-agenda-tipo')){S.agendaTipo=b.dataset.agendaTipo;S.dia='';render()}else if(b.dataset.mes){const [y,m]=S.mes.split('-').map(Number);S.mes=new Date(Date.UTC(y,m-1+Number(b.dataset.mes),15)).toISOString().slice(0,7);S.dia='';render()}else if(b.dataset.agendaItem){const r=rowsFor().find(v=>v.item_id===b.dataset.agendaItem);if(r){S.m=r.municipio_id;S.a=+r.acao_id;reset();S.item=r.item_id;S.act=b.dataset.agendaAct;changeTab('Acompanhamento')}}else if(b.dataset.voltar==='acao')pickItem('');else if(b.dataset.voltar==='bloco')pickAct('');else if(b.dataset.mode){S.mode=b.dataset.mode;render()}else if(b.dataset.a)setAction(+b.dataset.a);else if(b.dataset.item)pickItem(b.dataset.item);else if(b.dataset.act)pickAct(b.dataset.act);else if(b.dataset.date){S.dia=b.dataset.date;render()}else if(b.hasAttribute('data-clear-day')){S.dia='';render()}});
+ const feam=S.tab==='FEAM';if(feam){$('actionbox').hidden=true;$('title').textContent='Fiscalização da FEAM';$('context').textContent=db.municipios[S.m]||'Consolidado estadual'} const cmp=S.tab==='Comparativo',rel=S.tab==='Figuras do relatório';if(rel||cmp){$('actionbox').hidden=true;$('cities').hidden=true;$('title').textContent=cmp?'Comparativo dos três ciclos':'Gráficos para apresentação e relatório';$('context').textContent=cmp?'1º, 2º e 3º ciclos':'3º ciclo'} $('cycle').disabled=rel||cmp;document.querySelector('.shell').classList.toggle('full-report',rel||cmp); if(feam){if(S.c===3)painelFeam();else $('body').innerHTML=notaProcesso('FEAM')+note('A revisão documental está disponível no 3º ciclo.')}else if(cmp)comparativo();else if(rel)galeria();else if(S.tab==='Acompanhamento')plan();else if(S.tab==='Indicadores')indicators();else if(S.tab==='Calendário')calendar();else evidence()}
+$('body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-abrir-feam'))changeTab('FEAM');else if(b.dataset.marco){S.dia=b.dataset.marco;S.mes=S.dia.slice(0,7);S.agendaTipo='Agenda oficial';render()}else if(b.hasAttribute('data-agenda-tipo')){S.agendaTipo=b.dataset.agendaTipo;S.dia='';render()}else if(b.dataset.mes){const [y,m]=S.mes.split('-').map(Number);S.mes=new Date(Date.UTC(y,m-1+Number(b.dataset.mes),15)).toISOString().slice(0,7);S.dia='';render()}else if(b.dataset.agendaItem){const r=rowsFor().find(v=>v.item_id===b.dataset.agendaItem);if(r){S.m=r.municipio_id;S.a=+r.acao_id;reset();S.item=r.item_id;S.act=b.dataset.agendaAct;changeTab('Acompanhamento')}}else if(b.dataset.voltar==='acao')pickItem('');else if(b.dataset.voltar==='bloco')pickAct('');else if(b.dataset.mode){S.mode=b.dataset.mode;render()}else if(b.dataset.a)setAction(+b.dataset.a);else if(b.dataset.item)pickItem(b.dataset.item);else if(b.dataset.act)pickAct(b.dataset.act);else if(b.dataset.date){S.dia=b.dataset.date;render()}else if(b.hasAttribute('data-clear-day')){S.dia='';render()}});
 $('brand').src=db.logo;$('cycle').onchange=e=>setCycle(e.target.value);$('credits').innerHTML='Base consolidada do PCEA-MG e remessa municipal. Símbolo institucional do PCEA-MG. Brasões: '+names.map(m=>'<a rel="noopener" target="_blank" href="'+E(db.brasoes[m].fonte)+'">'+E(db.municipios[m])+'</a>').join(' · ');
 if(/^https:\/\/(app|app\.powerbi)\.powerbi\.com\//.test(ext.powerbi||'')||/^https:\/\/app\.powerbi\.com\//.test(ext.powerbi||''))$('links').innerHTML='<a rel="noopener" target="_blank" href="'+E(ext.powerbi)+'">Abrir no Power BI ↗</a>';
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')fetch('/api/info').then(r=>r.json()).then(v=>{if(v.pceaAdmin)$('links').insertAdjacentHTML('beforeend',' <a href="/admin">Administração</a>')}).catch(()=>{});

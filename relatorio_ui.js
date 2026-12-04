@@ -1,3 +1,57 @@
+const basePlano='https://semad.mg.gov.br/documents/d/semad/deliberacao-normativa-copam-n-248-de-23-de-novembro-de-2023-2-pdf';
+const leis={
+ ar:['Lei 14.850/2024','https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14850.htm'],
+ cooperacao:['LC 140/2011, arts. 9º e 17','https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp140.htm'],
+ mobilidade:['Lei 12.587/2012, arts. 5º a 7º','https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12587.htm'],
+ transito:['CTB, art. 24, XX','https://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm'],
+ fogo:['Lei 14.944/2024','https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14944.htm'],
+ padroes:['Resolução CONAMA 506/2024','https://conama.mma.gov.br/index.php?id=756&option=com_sisconama&view=atonormativo'],
+ pronar:['Resolução CONAMA 513/2026','https://conama.mma.gov.br/index.php?id=779&option=com_sisconama&view=atonormativo']
+};
+const objetivos=[null,
+ ['Quantificar as emissões por fonte e poluente para atualizar o diagnóstico municipal.','ar','pronar'],
+ ['Identificar as fontes industriais que mais contribuem para as emissões e orientar as prioridades de controle.','ar'],
+ ['Elaborar o manual de tecnologias e práticas de controle das emissões atmosféricas.','ar'],
+ ['Verificar as fontes prioritárias em campo e acompanhar seus sistemas de controle, conforme a competência de cada órgão.','cooperacao','pronar'],
+ ['Estimar as emissões do tráfego com dados de frota, circulação e vias urbanas.','ar','mobilidade'],
+ ['Comparar cenários de mobilidade e estimar o efeito de medidas de transporte sobre as emissões.','mobilidade'],
+ ['Intensificar a fiscalização das emissões dos veículos em circulação.','transito','ar'],
+ ['Prevenir queimadas e desenvolver ações de educação ambiental nos municípios do plano.','fogo','pronar'],
+ ['Acompanhar a qualidade do ar por estação e a evolução das metas de redução de MP10, MP2,5 e O3.','padroes'],
+ ['Avaliar o impacto cumulativo das fontes e capacitar equipes para analisar estudos de dispersão atmosférica.','ar']
+];
+function fichaAcao(id){
+ const [objetivo,...normas]=objetivos[id];
+ const links=[['DN COPAM 248/2023, art. 8º (base do plano)',basePlano],...normas.map(k=>leis[k])];
+ return '<section class="action-brief"><strong>Objetivo da ação</strong><p>'+E(objetivo)+'</p><strong>Referências normativas</strong><div>'+links.map(([n,u])=>'<a target="_blank" rel="noopener" href="'+E(u)+'">'+E(n)+' ↗</a>').join('')+'</div></section>'
+}
+function notaProcesso(id){
+ const dados=RT3.institucional.sei;const numero=dados[id]||dados[db.municipios[id]];
+ return numero?'<div class="sei-note"><span>Processo SEI · '+E(db.municipios[id]||id)+'</span><strong>'+E(numero)+'</strong></div>':''
+}
+function painelFeam(){
+ const x=RT3.institucional,rs=x.prioridades.filter(r=>!S.m||r.municipio===S.m),anexos=rs.filter(r=>r.autos);
+ let h=notaProcesso('FEAM')+'<section class="box"><h2>Fiscalizações de fontes fixas</h2><p>Documentação disponível até 04/12/2026, incluindo vistorias posteriores ao trimestre de julho a setembro.</p>';
+ if(!S.m)h+='<div class="ind-kpis">'+kpi(x.total,'Autos com cópia')+kpi(x.grupos,'Empresas ou grupos distintos nos autos')+kpi(anexos.length+'/'+rs.length,'Prioridades com cópia de auto')+'</div>';
+ else h+=rs.length?kpi(anexos.length+'/'+rs.length,'Prioridades com cópia de auto'):empty('Sem empreendimento na lista de prioridades desta referência.');
+ h+='<p>Meta institucional: executar as fiscalizações pactuadas no cronograma anual. Percentual de cumprimento pendente de validação pela FEAM.</p></section>';
+ if(!S.m||S.m==='TIMOTEO')h+=note(x.referencia);
+ const f=RT3.figuras.find(r=>r.id==='figura_11'),p=f.panels.find(r=>r.nome.includes('FEAM'));
+ h+='<section class="box">'+graficoPainel({...f,id:'feam_cobertura',titulo:'Prioridades com cópia de auto',panels:[{...p,rows:p.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])}]})+'</section>';
+ if(rs.length)h+='<section class="box"><h2>Empreendimentos prioritários</h2>'+rs.map(r=>'<div class="audit-line"><span><strong>'+E(r.nome)+'</strong><small>'+E(db.municipios[r.municipio])+'</small></span><span>'+E(r.autos||r.registro)+'</span></div>').join('')+'</section>';
+ if(!S.m)h+='<details class="box"><summary>Cronograma da fiscalização</summary>'+x.cronofeam.map(r=>'<div class="audit-line"><span><strong>'+E(r.etapa)+' · '+E(r.local)+'</strong><small>'+E(r.registro)+'</small></span><span>'+E(r.periodo)+'</span></div>').join('')+'</details>';
+ if(!S.m)h+='<details class="box"><summary>Consultar os '+x.total+' autos apresentados</summary>'+x.autos.map(r=>'<div class="audit-line"><span><strong>'+E(r.numero)+' · '+E(r.empresa)+'</strong><small>'+E(r.unidade)+' · '+E(r.regiao)+'</small></span><span>'+E(r.data)+'</span></div>').join('')+'</details>';
+ $('body').innerHTML=h
+}
+const nomesIndicadores={A1_INV:'Inventário: % de etapas concluídas',A2_INV_ANALISE:'Inventários: % analisados',A3_MANUAL:'Manual: % de etapas concluídas',A4_FISC:'Fiscalização: % de empreendimentos fiscalizados',A5_INV_VEIC:'Tráfego: % de inventários concluídos',A6_CEN:'Mobilidade: nº de cenários',A7_OP:'Fiscalização veicular: nº de operações',A7_ETAPAS:'Fiscalização veicular: % de implantação',A8_EDAMB:'Educação ambiental: nº de ações',A9_MP10:'MP10: evolução da meta de redução',A9_MP25:'MP2,5: evolução da meta de redução',A9_O3:'O3: evolução da meta de redução',A10_EDA:'Dispersão atmosférica: nº de servidores capacitados'};
+const nomeIndicador=id=>id.split('_')[0]+' '+nomesIndicadores[id];
+function navegacao(titulo,atributo,selecionado,opcoes){
+ return '<nav class="picker-rail" aria-label="'+E(titulo)+'"><h2>'+E(titulo)+'</h2><div>'+opcoes.map(([id,nome])=>'<button type="button" data-'+atributo+'="'+E(id)+'" aria-pressed="'+(id===selecionado)+'">'+E(nome)+'</button>').join('')+'</div></nav>'
+}
+function macroAgenda(){
+ const rows=RT3.institucional.macro.filter(r=>(!S.a||!r.acao_id||r.acao_id===S.a)&&(!S.m||!r.municipio_id||r.municipio_id===S.m));
+ return '<details class="box macro"><summary>Cronograma macro do plano</summary><p>Planejamento de referência de 12/08/2026. As situações abaixo retratam a data da planilha.</p>'+rows.map(r=>'<button class="macro-row" data-marco="'+r.data+'"><time>'+date(r.data)+'</time><span><strong>'+E(r.titulo)+'</strong><small>'+E(r.responsavel)+' · '+E(r.situacao)+'</small></span></button>').join('')+'</details>'
+}
 const fichaIndicador={
  A1_INV:['Inventários municipais','Parcela das etapas concluídas para elaborar o inventário de emissões do município.'],
  A2_INV_ANALISE:['Análise de inventários','Parcela dos inventários atualizados que passaram pela análise estadual.'],
@@ -23,13 +77,13 @@ function cartoesIndicadores(codes,raw){
    const referencia=rs.some(r=>/referência anterior/i.test(r.qualificacao));
    const valor=rs.length===1&&nums.length?fmt(nums[0].valor)+' '+(nums[0].unidade||''):rs.length?nums.length+'/'+rs.length:'Sem ficha';
    const periodo=referencia?'Referência anterior':rs.length===1&&rs[0].qualificacao?rs[0].qualificacao:'Fichas com valor';
-   h+='<button class="ind-card" data-indicador="'+E(id)+'"><small>'+E(c.acao)+'</small><strong>'+E(fichaIndicador[id]?.[0]||c.indicador)+'</strong><b>'+E(valor)+'</b><span>'+E(rs.length?periodo:'Sem apuração neste recorte')+'</span></button>'
+   h+='<button class="ind-card" data-indicador="'+E(id)+'"><small>'+E(c.acao)+'</small><strong>'+E(nomeIndicador(id))+'</strong><b>'+E(valor)+'</b><span>'+E(rs.length?periodo:'Sem apuração neste recorte')+'</span></button>'
   }h+='</div></section>'
  }return h
 }
 let rtSelecionada='figura_05', rtModo='Rosca';
 const exportaveis=new Map();
-function versaoPainel(){return 'v'+String(ext.versao_c3||2).padStart(2,'0')}
+function versaoPainel(){return 'v'+String(Math.max(Number(ext.versao_c3)||0,Number(RT3.versao.slice(1)))).padStart(2,'0')}
 function graficoPainel(f,modo=S.mode){
  exportaveis.set(f.id,[f,modo]);const g=Graficos.render(f,modo);
  return '<div class="rt-art">'+g.svg+'</div><div class="export-tools" aria-label="Exportar gráfico">'+['png','svg','csv'].map(t=>'<button type="button" data-export="'+f.id+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div>'
@@ -57,24 +111,24 @@ function dashboardIndicadores(rows){
  const f={id:'comparacao_'+S.ind+(S.m?'_'+S.m:''),tipo:'barras',titulo:mun[0].indicador,sub:S.m?cityName(mun[0]):'Comparação municipal',unidade:mun[0].unidade,panels,nota:''};
  return h+'<section class="box"><h2>Resultados por período</h2>'+graficoPainel(f)+'</section>'
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-indicador]');if(b){S.ind=b.dataset.indicador;render()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-indicador]');if(b){S.ind=b.dataset.indicador;render();focusRegistro('data-indicador',S.ind)}});
 let comparacao='figura_05', comparacaoModo='Rosca';
 function comparativo(){
  const figuras=RT3.figuras.filter(f=>['composicao','prazos'].includes(f.tipo)&&f.panels.length===3);
  const avanco={id:'avanco_ciclos',tipo:'barras',titulo:'Itens com avanço na implementação',sub:'Consolidado dos oito municípios',unidade:'%',panels:[{nome:'',rows:db.metricas.filter(m=>m.ciclo_id<=3).map(m=>({nome:m.ciclo_id+'º ciclo',v:100*m.com_avanco/m.total_itens,n:m.com_avanco,d:m.total_itens}))}]};
  figuras.unshift(avanco);
  const f=figuras.find(x=>x.id===comparacao);
- const opcoes=figuras.map(x=>opt(x.id,x.titulo+(x.tipo==='prazos'?' - '+x.sub:''),f.id)).join('');
+ const opcoes=figuras.map(x=>[x.id,x.titulo+(x.tipo==='prazos'?' · '+x.sub:'')]);
  const formatos=f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button data-comparar="'+m+'" aria-pressed="'+(comparacaoModo===m)+'" class="'+(comparacaoModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'';
- $('body').innerHTML='<section class="box"><div class="boxhead"><label>Comparar os três ciclos<select id="graficoComparativo">'+opcoes+'</select></label>'+formatos+'</div>'+graficoPainel(f,comparacaoModo)+'</section>';
+ $('body').innerHTML='<div class="picker-layout">'+navegacao('Comparar ciclos','comparativo',f.id,opcoes)+'<section class="box"><div class="boxhead"><h2>Comparação entre ciclos</h2>'+formatos+'</div>'+graficoPainel(f,comparacaoModo)+'</section></div>';
  bind('graficoComparativo',id=>{comparacao=id;render()});
 }
 function galeria(){
  const f=RT3.figuras.find(x=>x.id===rtSelecionada),nome=x=>x.id.startsWith('figura')?'Figura '+Number(x.id.slice(7)):'Anexo '+x.id.slice(6);
- $('body').innerHTML='<section class="box"><div class="between"><h2>Figuras do relatório</h2><button id="todosRT">Baixar os 28 gráficos (.zip)</button></div><p class="muted">Consolidado de 03/12/2026 · 17 figuras e 11 anexos. As exportações preservam o recorte de cada figura.</p><label>Figura ou anexo<select id="figuraRT">'+RT3.figuras.map(x=>opt(x.id,nome(x)+' · '+x.titulo+(x.tipo==='prazos'?' · '+x.sub:''),f.id)).join('')+'</select></label>'+(f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button data-rtmodo="'+m+'" aria-pressed="'+(rtModo===m)+'" class="'+(rtModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'')+graficoPainel(f,rtModo)+'<div id="erroExport" role="status"></div></section>';
+ $('body').innerHTML='<div class="picker-layout">'+navegacao('Gráficos do relatório','figura',f.id,RT3.figuras.map(x=>[x.id,nome(x)+' · '+x.titulo+(x.tipo==='prazos'?' · '+x.sub:'')]))+'<section class="box"><div class="between"><h2>'+E(nome(f))+'</h2><button id="todosRT">Baixar os 28 gráficos (.zip)</button></div>'+(f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button data-rtmodo="'+m+'" aria-pressed="'+(rtModo===m)+'" class="'+(rtModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'')+graficoPainel(f,rtModo)+'<div id="erroExport" role="status"></div></section></div>';
  bind('figuraRT',k=>{rtSelecionada=k;render()});$('todosRT').onclick=async e=>{try{await Exportacao.lote(e.currentTarget)}catch(err){$('erroExport').textContent='Não foi possível gerar o pacote. '+err.message}}
 }
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(b?.dataset.comparar){comparacaoModo=b.dataset.comparar;render();return}if(b?.dataset.rtmodo){rtModo=b.dataset.rtmodo;render();return}if(!b?.dataset.export)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(b?.dataset.figura){rtSelecionada=b.dataset.figura;render();focusRegistro('data-figura',rtSelecionada);return}if(b?.dataset.comparativo){comparacao=b.dataset.comparativo;render();focusRegistro('data-comparativo',comparacao);return}if(b?.dataset.comparar){comparacaoModo=b.dataset.comparar;render();return}if(b?.dataset.rtmodo){rtModo=b.dataset.rtmodo;render();return}if(!b?.dataset.export)return;
  const pair=exportaveis.get(b.dataset.export);if(!pair)return;b.disabled=true;try{await Exportacao.individual(...pair,b.dataset.formato)}catch(err){alert('Não foi possível exportar o gráfico. '+err.message)}finally{b.disabled=false}
 });
 function cadastroAtividade(){
