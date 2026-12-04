@@ -79,9 +79,10 @@ function cartoesIndicadores(codes,raw){
   for(const c of grupo){
    const id=c.codigo_indicador,rs=raw.filter(r=>r.codigo===id&&(nivel!=='Municipal'||db.municipios[r.municipio_id])),nums=rs.filter(r=>typeof r.valor==='number');
    const referencia=rs.some(r=>/referência anterior/i.test(r.qualificacao));
-   const valor=rs.length===1&&nums.length?fmt(nums[0].valor)+' '+(nums[0].unidade||''):rs.length?nums.length+'/'+rs.length:'Sem ficha';
+   const completo=rs.length===1&&rs[0].qualificacao==='100% apurado';
+   const valor=completo?'100% apurado':rs.length===1&&nums.length?fmt(nums[0].valor)+' '+(nums[0].unidade||''):rs.length?nums.length+'/'+rs.length:'Sem ficha';
    const periodo=referencia?'Referência anterior':rs.length===1&&rs[0].qualificacao?rs[0].qualificacao:'Fichas com valor';
-   h+='<button class="ind-card" data-indicador="'+E(id)+'"><small>'+E(c.acao)+'</small><strong>'+E(nomeIndicador(id))+'</strong><b>'+E(valor)+'</b><span>'+E(rs.length?periodo:'Sem apuração neste recorte')+'</span></button>'
+   h+='<button class="ind-card" data-indicador="'+E(id)+'"><small>'+E(c.acao)+'</small><strong>'+E(nomeIndicador(id))+'</strong><b>'+E(valor)+'</b><span>'+E(completo?'':rs.length?periodo:'Sem apuração neste recorte')+'</span></button>'
   }h+='</div></section>'
  }return h
 }
@@ -101,8 +102,8 @@ function composicaoAtual(titulo,values,unit,nota){
 function dashboardIndicadores(rows){
  const codigos=['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'];
  const mun=rows.filter(r=>codigos.includes(r.codigo)&&r.municipio_id&&db.municipios[r.municipio_id]);
- const disponiveis=mun.filter(r=>typeof r.valor==='number'),prelim=disponiveis.filter(r=>/preliminar/i.test(r.qualificacao)).length;
- let h=mun.length?'<div class="ind-kpis">'+kpi(disponiveis.length+'/'+mun.length,'Resultados municipais disponíveis')+kpi(prelim,'Resultados preliminares')+kpi(mun.length-disponiveis.length,'Sem resultado numérico')+'</div>':'';
+ const disponiveis=mun.filter(r=>typeof ('valor_periodo' in r?r.valor_periodo:r.valor)==='number'),prelim=disponiveis.filter(r=>/preliminar/i.test(r.qualificacao)).length;
+ let h=mun.length?'<div class="ind-kpis">'+kpi(disponiveis.length+'/'+mun.length,'Resultados municipais informados no período')+kpi(prelim,'Resultados preliminares')+kpi(mun.length-disponiveis.length,'Sem valor informado no período')+'</div>':'';
  if(S.c!==3)return h;
  if(!S.ind)return h;
  if(!codigos.includes(S.ind)||!mun.length)return h;
@@ -111,7 +112,7 @@ function dashboardIndicadores(rows){
  const panel=(nome,rs)=>({nome,rows:rs.map(r=>({nome:cityName(r),v:r.valor??null,estado:r.qualificacao||'',n:r.numerador,d:r.denominador}))});
  const panels=[panel('2º ciclo · janeiro a junho | publicado',anteriores)];
  if(revisoes.length)panels.push(panel('2º ciclo · retificações documentadas',revisoes.map(r=>({...r,numerador:r.n,denominador:r.d,qualificacao:'Retificação'}))));
- panels.push(panel('3º ciclo · segunda apuração',mun.map(r=>({...r,qualificacao:r.codigo==='A4_FISC'&&r.municipio_id==='CONTAGEM'?'Acumulado até setembro':r.qualificacao}))));
+ panels.push(panel('3º ciclo · resultados vigentes',mun.map(r=>({...r,qualificacao:r.codigo==='A4_FISC'&&r.municipio_id==='CONTAGEM'&&r.qualificacao!=='100% apurado'?'Acumulado até setembro':r.qualificacao}))));
  const f={id:'comparacao_'+S.ind+(S.m?'_'+S.m:''),tipo:'barras',titulo:mun[0].indicador,sub:S.m?cityName(mun[0]):'Comparação municipal',unidade:mun[0].unidade,panels,nota:''};
  return h+'<section class="box"><h2>Resultados por período</h2>'+graficoPainel(f)+'</section>'
 }
