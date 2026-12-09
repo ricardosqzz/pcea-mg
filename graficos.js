@@ -102,7 +102,32 @@ const Graficos = (() => {
    f.values.forEach((panel,j)=>{const left=55+j*338;txt(left,top,f.panels[j]+' · '+sum(panel.map(sum))+' itens',19,700);
     panel.forEach((vs,i)=>{const yy=top+43+i*43;txt(left,yy,f.years[i],14);let x=left+63;for(const [k,v] of vs.entries()){const w=v*208/bound;const cor=color(f.cats[k],k);rect(x,yy-16,w,19,cor,f.years[i]+' · '+f.cats[k]+': '+fmt(v));if(w>=fmt(v).length*8+8)txt(x+w/2,yy-2,fmt(v),13,700,'middle',tintaRotulo(cor));x+=w;add(f.panels[j],f.years[i],f.cats[k],v,'itens','','','','')}txt(x+5,yy,fmt(sum(vs)),14,700)});axis(left+63,208,bound,false,top+f.years.length*43+28)});y+=f.years.length*43+76;
   }else if(f.tipo==='cobertura'){
-   legend(f.cats);for(const r of f.rows){txt(52,y+15,r.nome,16,700);let x=240;const n=sum(r.vs);for(const [i,v] of r.vs.entries()){const w=740*v/n;rect(x,y-6,w,30,color(f.cats[i],i));if(v)txt(x+w/2,y+14,v+'/'+n,16,700,'middle',tintaRotulo(color(f.cats[i],i)));x+=w;add('Municipal',r.nome,f.cats[i],v,'combinações',v,n,'','')}y+=48}axis(240,740,100,true);y+=59;for(const nome of (f.concluidos||[])){txt(48,y,nome+' · 100% apurado',17,700);add('Resultado vigente',nome,'',100,'%',null,null,'100% apurado','');y+=30}txt(48,y,'Referência anterior · indicadores sem reapuração',18,700);y+=26;for(const s of wrap(f.anteriores.join('   ·   '),95)){txt(48,y,s,16);y+=24}for(const a of f.anteriores)add('Referência anterior',a,'','','','','','Sem reapuração','');
+   const cores=['#2F7D70','#C58641','#526AA2','#DDE5EA'];
+   legendaCentral(f.cats.map((c,i)=>[c,cores[i]]));
+   const left=320,width=535;
+   txt(48,y+13,'Indicador',16,700);
+   txt(left,y+13,'Registros por situação',16,700);
+   txt(1034,y+13,'Dados disponíveis',16,700,'end');
+   y+=36;
+   for(const [index,r] of f.rows.entries()){
+    if(index%2===0)rect(44,y-15,994,31,'#F4F7F8');
+    txt(51,y+6,r.nome,15,650);
+    const n=sum(r.vs);
+    let x=left;
+    for(const [i,v] of r.vs.entries()){
+     if(v){
+      const w=width*v/n,cor=cores[i];
+      rect(x,y-8,w,17,cor,r.nome+' · '+f.cats[i]+' · '+v+'/'+n);
+      txt(x+w/2,y+5,v,13,700,'middle',tintaRotulo(cor));
+      x+=w;
+     }
+     add('Cobertura',r.nome,f.cats[i],v,'combinações',v,n,'','');
+    }
+    txt(1034,y+6,r.resumo,15,650,'end');
+    for(const item of r.resultados)add('Último resultado · '+(item.periodo||'sem período'),r.nome,item.ator,item.valor,item.unidade,item.numerador,item.denominador,item.estado,'');
+    y+=34;
+   }
+   if(f.nota){y+=10;for(const s of wrap(f.nota,114)){txt(49,y,s,15,400,'start',cinza);y+=21}}
   }else if(f.tipo==='barras'||f.tipo==='poluentes'){
    const group=f.tipo==='poluentes';if(group)legend(f.cats);
    const panels=group?[{nome:'',rows:f.rows.flatMap(r=>r.vs.map((p,i)=>({nome:r.nome,serie:f.cats[i],v:p.v>0?p.v:null,bruto:p.v,estado:p.v==null?'Sem série':p.v<=0?'Sem meta positiva':'',estacao:p.estacao,cor:color(f.cats[i],i)})))}]:f.panels;

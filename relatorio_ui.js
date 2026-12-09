@@ -117,9 +117,14 @@ function cartoesIndicadores(codes,raw){
 let rtSelecionada='figura_05', rtModo='Rosca';
 const exportaveis=new Map();
 function versaoPainel(){return 'v'+String(Math.max(Number(ext.versao_c3)||0,Number(RT3.versao.slice(1)))).padStart(2,'0')}
+function tabelaCobertura(f){
+ const cabecalho=['Indicador','Responsável ou município','Último valor','Período','Situação no ciclo'];
+ const linhas=f.rows.flatMap(r=>r.resultados.map(v=>'<tr><th scope="row">'+E(r.nome)+'</th><td>'+E(v.ator)+'</td><td>'+(v.valor==null?'—':E(fmt(v.valor)+(v.unidade==='%'?'%':' '+v.unidade)))+'</td><td>'+E(v.periodo||'—')+'</td><td>'+E(v.estado)+'</td></tr>'));
+ return '<details class="chart-values"><summary>Consultar o último resultado por responsável</summary><div class="table-wrap list" tabindex="0"><table><caption>Situação e período dos resultados dos indicadores</caption><thead><tr>'+cabecalho.map(s=>'<th scope="col">'+E(s)+'</th>').join('')+'</tr></thead><tbody>'+linhas.join('')+'</tbody></table></div></details>';
+}
 function graficoPainel(f,modo=S.mode){
  exportaveis.set(f.id,[f,modo]);const g=Graficos.render(f,modo);
- const tabela=f.tipo==='linhas'?'<details class="chart-values"><summary>Ver valores por ano</summary><div class="table-wrap" tabindex="0"><table><caption>'+E(f.titulo)+'</caption><thead><tr><th scope="col">Município</th>'+f.years.map(ano=>'<th scope="col">'+E(ano)+'</th>').join('')+'</tr></thead><tbody>'+f.rows.map(r=>'<tr><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(p=>'<td>'+(p.v==null?'Sem série':p.v<=0?'Sem meta positiva':E(fmt(p.v))+'%')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>':'';
+ const tabela=f.tipo==='cobertura'?tabelaCobertura(f):f.tipo==='linhas'?'<details class="chart-values"><summary>Ver valores por ano</summary><div class="table-wrap" tabindex="0"><table><caption>'+E(f.titulo)+'</caption><thead><tr><th scope="col">Município</th>'+f.years.map(ano=>'<th scope="col">'+E(ano)+'</th>').join('')+'</tr></thead><tbody>'+f.rows.map(r=>'<tr><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(p=>'<td>'+(p.v==null?'Sem série':p.v<=0?'Sem meta positiva':E(fmt(p.v))+'%')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>':'';
  return '<p class="chart-scroll-hint">Deslize para percorrer o gráfico.</p><div class="rt-art" tabindex="0" role="region" aria-label="'+E(f.titulo)+'">'+g.svg+'</div><div class="export-tools"><button type="button" class="chart-expand" data-ampliar="'+E(f.id)+'">Ampliar gráfico</button><div class="chart-downloads" role="group" aria-label="Baixar gráfico">'+['png','svg','csv'].map(t=>'<button type="button" aria-label="Baixar '+t.toUpperCase()+'" data-export="'+E(f.id)+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div></div>'+tabela
 }
 function recorteAtual(){
@@ -142,8 +147,54 @@ function paineisMunicipais(codigo,municipio=''){
   return {nome:ciclo===2?'2º ciclo · janeiro a junho de 2026':'3º ciclo · julho a setembro de 2026',rows};
  });
 }
+const rotulosCobertura={
+ A1_INV:'A1 Inventário',A2_INV_ANALISE:'A2 Inventários analisados',A3_MANUAL:'A3 Manual',
+ A4_FISC:'A4 Fiscalização municipal',A5_INV_VEIC:'A5 Inventários de tráfego',A6_CEN:'A6 Cenários',
+ A7_OP:'A7 Operações',A7_ETAPAS:'A7 Implantação',A8_EDAMB:'A8 Educação',
+ A9_MP10:'A9 MP10',A9_MP25:'A9 MP2,5',A9_O3:'A9 O3',A10_EDA:'A10 Capacitação'
+};
+const situacoesCobertura=['Apurado no 3º ciclo','Preliminar no 3º ciclo','Apurado antes · sem nova apuração','Sem resultado'];
+function resultadoCobertura(ator,atual,anterior){
+ const aplicavel=!plain(atual?.qualificacao).startsWith('nao aplicavel');
+ const ultimo=aplicavel?(Number.isFinite(atual?.valor)?atual:Number.isFinite(anterior?.valor)?anterior:null):null;
+ const anteriorAoCiclo=!!ultimo&&(ultimo===anterior||ultimo.ciclo_origem===2||/referencia anterior|nao reapurado/.test(plain(ultimo.qualificacao)));
+ const situacao=!ultimo?3:anteriorAoCiclo?2:/preliminar/i.test(ultimo.qualificacao)?1:0;
+ const ano=ultimo?.periodo?.match(/^\d{4}(?=\s*anual)/)?.[0];
+ const periodo=ultimo?(ano?ano+' · anual':anteriorAoCiclo?'2º ciclo':ultimo.periodo||'3º ciclo'):'';
+ return {ator,aplicavel,situacao,periodo,valor:ultimo?.valor??null,unidade:ultimo?.unidade||'',
+  numerador:ultimo?.numerador,denominador:ultimo?.denominador,
+  estado:aplicavel?situacoesCobertura[situacao]:'Não aplicável'};
+}
+function figuraCobertura(f){
+ const chave=r=>r.codigo+'|'+(r.municipio_id||r.entidade_apuradora);
+ const dados=ciclo=>new Map(registrosIndicadores(ciclo).map(r=>[chave(r),r]));
+ const atual=dados(3),anterior=dados(2);
+ function linha(codigo,nome,atores){
+  const resultados=atores.map(id=>resultadoCobertura(db.municipios[id]||id,atual.get(codigo+'|'+id),anterior.get(codigo+'|'+id)));
+  const vs=situacoesCobertura.map((_,i)=>resultados.filter(r=>r.aplicavel&&r.situacao===i).length);
+  const total=vs.reduce((n,v)=>n+v,0),disponiveis=total-vs[3];
+  const valor=resultados[0],periodos=new Set(resultados.filter(r=>r.valor!=null).map(r=>r.periodo));
+  const [periodoComum]=periodos;
+  const ano=periodos.size===1&&periodoComum?.endsWith(' · anual')?periodoComum.slice(0,4):'';
+  const resumo=atores.length===1&&Number.isFinite(valor.valor)
+   ?fmt(valor.valor)+(valor.unidade==='%'?'%':' '+valor.unidade)+' · '+(valor.situacao===2?'2º ciclo':'3º ciclo')
+   :disponiveis+'/'+total+(ano?' · '+ano+' (anual)':' com valor');
+  return {nome,vs,resultados,resumo};
+ }
+ const rows=db.catalogo.flatMap(c=>{
+  const codigo=c.codigo_indicador,atores=c.nivel_apuracao==='Estadual'?['SEMAD-MG']:names;
+  const row=linha(codigo,rotulosCobertura[codigo],atores);
+  return codigo==='A4_FISC'?[row,linha(codigo,'A4 FEAM · meta anual',['FEAM'])]:[row];
+ });
+ const x=RT3.institucional,comAuto=x.prioridades.filter(r=>r.autos).length,total=x.prioridades.length;
+ const feam=total?'FEAM · '+comAuto+' de '+total+' prioridades com cópia de auto ('+fmt(100*comAuto/total)+'%) até 04/12/2026. Meta do 3º ciclo em validação.':'';
+ return {id:f.id,titulo:f.titulo,tipo:f.tipo,sub:'3º ciclo · situação e último resultado disponível',unidade:f.unidade,
+  abas:'Fichas de apuração dos responsáveis · 2º e 3º ciclos; séries anuais; registros da FEAM',
+  cats:situacoesCobertura,rows,nota:feam};
+}
 function figurasDoRelatorio(){
  return RT3.figuras.map(f=>{
+  if(f.id==='figura_08')return figuraCobertura(f);
   const codigo=indicadoresDasFiguras[f.id];
   if(!codigo)return f;
   const panels=paineisMunicipais(codigo);
