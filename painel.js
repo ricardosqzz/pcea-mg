@@ -253,7 +253,7 @@ function registrosIndicadores(ciclo){
 }
 function indicatorRows(){return registrosIndicadores(S.c).filter(allowed)}
 function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a||+r.acao.split(' ').pop()===S.a);const rows=raw.filter(r=>!S.ind||r.codigo===S.ind);
- const values=group(rows.map(r=>r.qualificacao||'Sem qualificação'));let h='<div class="picker-layout">'+navegacao('Indicadores','indicador',S.ind,[['','Visão geral'],...codes.map(r=>[r.codigo_indicador,nomeIndicador(r.codigo_indicador)])])+'<div class="picker-main">';
+ const values=group(rows.map(r=>situacaoNoGrafico(r.qualificacao)||'Sem qualificação'));let h='<div class="picker-layout">'+navegacao('Indicadores','indicador',S.ind,[['','Visão geral'],...codes.map(r=>[r.codigo_indicador,nomeIndicador(r.codigo_indicador)])])+'<div class="picker-main">';
  if(S.c!==3)h+=note(S.c===2?'Primeira apuração, janeiro a junho de 2026. Os resultados consolidam as informações recebidas dos responsáveis. A Ação 9 conserva a referência anual.':'Os resultados são apresentados para o ciclo selecionado.');
  const situacao=()=>chartBox('Situação da apuração',values,'registros','Qualificação das fichas do recorte.');
  if(!S.ind){

@@ -45,7 +45,7 @@ const Graficos = (() => {
   }
   const legend=cats=>legendaCentral(cats.map((c,i)=>[c,color(c,i)]));
   const axis=(left,width,max,pc,xY=y)=>{line(left,xY,left+width,xY);for(let i=0;i<=4;i++){const v=max*i/4;if(!pc&&!Number.isInteger(v))continue;line(left+width*i/4,xY,left+width*i/4,xY+5);txt(left+width*i/4,xY+22,fmt(v)+(pc?'%':''),13,400,'middle',cinza)}};
-  const statusText=r=>r.estado==='100% apurado'&&r.v===100?'100% apurado'+(r.d!=null?' · '+r.n+'/'+r.d:''):r.v==null?(/pendente/i.test(r.estado||'')?'Sem atualização':r.estado||'Sem informação'):fmt(r.v,f.unidade==='%')+(f.unidade==='%'?'%':'')+(r.d!=null?' · '+r.n+'/'+r.d:'')+(/preliminar/i.test(r.estado||'')?' · preliminar':'')+(r.estado==='1º semestre'?' · 1º sem.':'');
+  const statusText=r=>r.estado==='100% apurado'&&r.v===100?'100% apurado'+(r.d!=null?' · '+r.n+'/'+r.d:''):r.v==null?(/pendente/i.test(r.estado||'')?'Sem atualização':r.estado||'Sem informação'):fmt(r.v,f.unidade==='%')+(f.unidade==='%'?'%':'')+(r.d!=null?' · '+r.n+'/'+r.d:'')+(r.estado==='1º semestre'?' · 1º sem.':'');
   const corSituacao=(nome,i)=>f.atividades&&nome==='Não iniciado'?'#C24949':color(nome,i);
   if(f.tipo==='composicao'){
    const totals=f.values.map(sum),n=f.panels.length,compact=n===1&&modo==='Rosca';
@@ -108,11 +108,12 @@ const Graficos = (() => {
     for(const [i,vs] of panel.entries()){
      const topo=top+passo*(i+1)-16,centro=topo+altura/2;
      txt(left,centro+5,f.years[i],14);
+     const variasSituacoes=vs.filter(v=>v>0).length>1;
      let x=base;
      for(const [k,v] of vs.entries()){
       const w=v*largura/bound,cor=color(f.cats[k],k),valor=fmt(v);
       rect(x,topo,w,altura,cor,f.years[i]+' · '+f.cats[k]+': '+valor);
-      if(w>=valor.length*8+8)txt(x+w/2,centro+4.5,valor,13,700,'middle',tintaRotulo(cor));
+      if(variasSituacoes&&w>=valor.length*8+8)txt(x+w/2,centro+4.5,valor,13,700,'middle',tintaRotulo(cor));
       x+=w;
       add(f.panels[j],f.years[i],f.cats[k],v,'itens','','','','');
      }
@@ -122,7 +123,7 @@ const Graficos = (() => {
    }
    y+=f.years.length*passo+76;
   }else if(f.tipo==='cobertura'){
-   const cores=['#2F7D70','#C58641',corMantido,'#DDE5EA'];
+   const cores=['#2F7D70',corMantido,'#DDE5EA'];
    legendaCentral(f.cats.map((c,i)=>[c,cores[i]]));
    const left=320,width=535;
    txt(48,y+13,'Indicador',16,700);
