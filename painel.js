@@ -17,7 +17,17 @@ const note=t=>'<p class="note">'+E(t)+'</p>';
 const empty=t=>'<p class="empty">'+E(t)+'</p>';
 const tag=v=>'<span class="tag" data-situacao="'+E(plain(label(v)))+'">'+E(label(v))+'</span>';
 const details=p=>'<div class="details">'+p.filter(x=>x[1]!=null&&x[1]!=='').map(([k,v])=>'<div><span>'+E(k)+'</span><b>'+E(v)+'</b></div>').join('')+'</div>';
-const menu=(host,entries,selected,change,cls)=>{host.replaceChildren();for(const entry of entries){const [value,title,markup]=entry,b=document.createElement('button');b.className=cls+(value===selected?' sel':'');b.title=title;b.setAttribute('aria-label',title);b.setAttribute('aria-pressed',value===selected);b.innerHTML=markup??E(title);b.onclick=()=>change(value);host.append(b)}};
+const menu=(host,entries,selected,change,cls)=>{
+ const focused=host.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
+ host.replaceChildren();
+ for(const [value,title,markup] of entries){
+  const b=document.createElement('button');
+  b.type='button';b.className=cls+(value===selected?' sel':'');
+  b.title=title;b.setAttribute('aria-label',title);b.setAttribute('aria-pressed',value===selected);
+  b.innerHTML=markup??E(title);b.onclick=()=>change(value);host.append(b);
+  if(title===focused)b.focus({preventScroll:true});
+ }
+};
 const uniq=(rows,key)=>{const m=new Map();for(const r of rows)if(r[key]&&!m.has(r[key]))m.set(r[key],r);return [...m.values()]};
 const rowsFor=(cycle=S.c)=>cycle<=2?db.hist.filter(r=>r.ciclo===cycle):cycle===3?(db.m80?db.expl.filter(r=>!S.hist||r.origem.startsWith('Atualização')):(S.hist?db.hist.filter(r=>r.ciclo===3):db.expl.filter(r=>r.origem.startsWith('Planilha')))):ext.registros.filter(r=>r.ciclo===cycle&&r.kind!=='indicador');
 const group=arr=>{const m=new Map();for(const x of arr)m.set(x,(m.get(x)||0)+1);return [...m.entries()]};
@@ -292,8 +302,14 @@ function calendar(){
 }
 function render(){const anterior=document.querySelector('.picker-rail>div');const rolagem=anterior?.scrollTop||0;documents=[];exportaveis.clear();db.periodos['3']='3º ciclo · '+versaoPainel();$('cycle').innerHTML=[...Object.entries(db.periodos).map(([id,n])=>opt(id,n,S.c)),...ext.ciclos.map(x=>opt(x.id,x.id+'º ciclo · '+x.nome,S.c))].join('');
  menu($('cities'),['',...names].map(k=>[k,db.municipios[k]||'Consolidado geral','<img class="seal '+(k?'':'plan')+'" src="'+(k?db.brasoes[k].imagem:db.logo)+'" alt=""><span>'+E(db.municipios[k]||'Consolidado geral')+'</span>']),S.m,setCity,'city');
- menu($('actions'),actions.map((n,i)=>[i,(i?'Ação '+i+' · ':'')+n,i?String(i):'∑']),S.a,setAction,'circle');menu($('tabs'),Object.entries(navIcons).map(([t,p])=>[t,t,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+p+'"/></svg><span>'+E(t)+'</span>']),S.tab,changeTab,'tab');$('context').textContent=(S.c+'º ciclo')+(S.tab==='Calendário'?' · Agenda geral':' · '+S.tab);$('title').textContent=S.tab==='Calendário'?'Agenda do plano':db.municipios[S.m]||'Consolidado geral';$('actionbox').hidden=false;$('cities').hidden=false;
- const feam=S.tab==='FEAM';if(feam){$('actionbox').hidden=true;$('title').textContent='Fiscalização da FEAM';$('context').textContent=db.municipios[S.m]||'Consolidado estadual'} const cmp=S.tab==='Comparativo',rel=S.tab==='Figuras do relatório';if(rel||cmp){$('actionbox').hidden=true;$('cities').hidden=true;$('title').textContent=cmp?'Comparativo dos três ciclos':'Gráficos para apresentação e relatório';$('context').textContent=cmp?'1º, 2º e 3º ciclos':'3º ciclo'} $('cycle').disabled=rel||cmp;document.querySelector('.shell').classList.toggle('full-report',rel||cmp); if(feam){if(S.c===3)painelFeam();else $('body').innerHTML=notaProcesso('FEAM')+note('A revisão documental está disponível no 3º ciclo.')}else if(cmp)comparativo();else if(rel)galeria();else if(S.tab==='Acompanhamento')plan();else if(S.tab==='Indicadores')indicators();else if(S.tab==='Calendário')calendar();else evidence();
+ $('citySelect').innerHTML=['',...names].map(id=>opt(id,db.municipios[id]||'Consolidado geral',S.m)).join('');
+ const acoes=actions.map((n,i)=>[i,(i?'Ação '+i+' · ':'')+n]);
+ $('actionSelect').innerHTML=acoes.map(([id,nome])=>opt(id,nome,S.a)).join('');
+ $('actionSelection').textContent=acoes[S.a][1];
+ menu($('actions'),acoes.map(([id,nome])=>[id,nome,id?String(id):'∑']),S.a,setAction,'circle');
+ const rotulos={'Acompanhamento':'Plano','Figuras do relatório':'Relatório'};
+ menu($('tabs'),Object.entries(navIcons).map(([t,p])=>[t,t,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+p+'"/></svg><span>'+E(rotulos[t]||t)+'</span>']),S.tab,changeTab,'tab');$('context').textContent=(S.c+'º ciclo')+(S.tab==='Calendário'?' · Agenda geral':' · '+S.tab);$('title').textContent=S.tab==='Calendário'?'Agenda do plano':db.municipios[S.m]||'Consolidado geral';$('actionbox').hidden=false;$('cities').hidden=false;
+ const feam=S.tab==='FEAM';if(feam){$('actionbox').hidden=true;$('title').textContent='Fiscalização da FEAM';$('context').textContent=db.municipios[S.m]||'Consolidado estadual'} const cmp=S.tab==='Comparativo',rel=S.tab==='Figuras do relatório';if(rel||cmp){$('actionbox').hidden=true;$('cities').hidden=true;$('title').textContent=cmp?'Comparativo dos três ciclos':'Figuras do relatório';$('context').textContent=cmp?'1º, 2º e 3º ciclos':'3º ciclo'} $('cycle').disabled=rel||cmp;document.querySelector('.shell').classList.toggle('full-report',rel||cmp); if(feam){if(S.c===3)painelFeam();else $('body').innerHTML=notaProcesso('FEAM')+note('A revisão documental está disponível no 3º ciclo.')}else if(cmp)comparativo();else if(rel)galeria();else if(S.tab==='Acompanhamento')plan();else if(S.tab==='Indicadores')indicators();else if(S.tab==='Calendário')calendar();else evidence();
  const lista=document.querySelector('.picker-rail>div');
  if(lista&&lista.querySelector){
   lista.scrollTop=rolagem;
@@ -306,7 +322,7 @@ function render(){const anterior=document.querySelector('.picker-rail>div');cons
  }
 }
 $('body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-abrir-feam'))changeTab('FEAM');else if(b.dataset.marco){S.dia=b.dataset.marco;S.mes=S.dia.slice(0,7);S.agendaTipo='Agenda oficial';render()}else if(b.hasAttribute('data-agenda-tipo')){S.agendaTipo=b.dataset.agendaTipo;S.dia='';render()}else if(b.dataset.mes){const [y,m]=S.mes.split('-').map(Number);S.mes=new Date(Date.UTC(y,m-1+Number(b.dataset.mes),15)).toISOString().slice(0,7);S.dia='';render()}else if(b.dataset.agendaItem){const r=rowsFor().find(v=>v.item_id===b.dataset.agendaItem);if(r){S.m=r.municipio_id;S.a=+r.acao_id;reset();S.item=r.item_id;S.act=b.dataset.agendaAct;changeTab('Acompanhamento')}}else if(b.dataset.voltar==='acao')pickItem('');else if(b.dataset.voltar==='bloco')pickAct('');else if(b.dataset.mode){S.mode=b.dataset.mode;render()}else if(b.dataset.a)setAction(+b.dataset.a);else if(b.dataset.item)pickItem(b.dataset.item);else if(b.dataset.act)pickAct(b.dataset.act);else if(b.dataset.date){S.dia=b.dataset.date;render()}else if(b.hasAttribute('data-clear-day')){S.dia='';render()}});
-$('brand').src=db.logo;$('cycle').onchange=e=>setCycle(e.target.value);$('credits').innerHTML=baseDoPlano()+'Base consolidada do PCEA-MG e remessa municipal. Símbolo institucional do PCEA-MG. Brasões: '+names.map(m=>'<a rel="noopener" target="_blank" href="'+E(db.brasoes[m].fonte)+'">'+E(db.municipios[m])+'</a>').join(' · ');
+$('brand').src=db.logo;bind('cycle',setCycle);bind('citySelect',setCity);bind('actionSelect',v=>setAction(+v));$('credits').innerHTML=baseDoPlano()+'Base consolidada do PCEA-MG e remessa municipal. Símbolo institucional do PCEA-MG. Brasões: '+names.map(m=>'<a rel="noopener" target="_blank" href="'+E(db.brasoes[m].fonte)+'">'+E(db.municipios[m])+'</a>').join(' · ');
 if(/^https:\/\/(app|app\.powerbi)\.powerbi\.com\//.test(ext.powerbi||'')||/^https:\/\/app\.powerbi\.com\//.test(ext.powerbi||''))$('links').innerHTML='<a rel="noopener" target="_blank" href="'+E(ext.powerbi)+'">Abrir no Power BI ↗</a>';
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')fetch('/api/info').then(r=>r.json()).then(v=>{if(v.pceaAdmin)$('links').insertAdjacentHTML('beforeend',' <a href="/admin">Administração</a>')}).catch(()=>{});
 if(ext.ciclos.length)setCycle(Math.max(...ext.ciclos.map(c=>c.id)));else render();
