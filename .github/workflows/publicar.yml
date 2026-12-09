@@ -1,0 +1,53 @@
+name: Publicar painel
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validar:
+    name: Validar planilhas e montar painel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install openpyxl==3.1.5
+      - name: Montar site
+        run: |
+          mkdir _site
+          cp .nojekyll index.html admin.html painel.css painel.js carregar.js revisoes.js relatorio_ui.js rt3_dados.js graficos.js exportar.js admin.js tema.js dados.json.gz edicoes.json modelo-ciclo.xlsx _site/
+          python scripts/importar_ciclos.py --saida _site/ciclos_importados.json
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: _site
+
+  publicar:
+    name: Publicar no GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: validar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Implantar painel
+        id: deploy
+        uses: actions/deploy-pages@v4

@@ -8,6 +8,26 @@ function consolidarSemestre(base){
    arquivo:'Apuração do 2º ciclo · informações encaminhadas pelos responsáveis'};
  });
 }
+async function lerCiclosImportados(){
+ const resposta=await fetch('./ciclos_importados.json',{cache:'no-store'});
+ if(resposta.status===404)return {ciclos:[],registros:[]};
+ if(!resposta.ok)throw Error('Não foi possível carregar os ciclos importados.');
+ return resposta.json();
+}
+function combinarEdicoes(ed,importados){
+ const ciclos=new Map([...importados.ciclos,...ed.ciclos].map(c=>[c.id,c]));
+ const registros=new Map([...importados.registros,...ed.registros].map(r=>[r.id,r]));
+ for(const r of importados.registros){
+  const ajuste=ed.ajustes?.['registro|'+r.id];
+  if(ajuste)registros.set(r.id,{...registros.get(r.id),...ajuste});
+ }
+ const pais=new Map([...registros.values()].filter(r=>r.kind==='item').map(r=>[r.item_id,r]));
+ for(const [id,r] of registros){
+  const pai=r.ciclo>3&&r.kind==='atividade'&&pais.get(r.item_id);
+  if(pai&&pai.nome!==r.nome)registros.set(id,{...r,nome:pai.nome});
+ }
+ return {...ed,ciclos:[...ciclos.values()].sort((a,b)=>a.id-b.id),registros:[...registros.values()]};
+}
 function aplicarRevisoes(base,ed){
  base.semestre=consolidarSemestre(base);
  const updates=ed.ajustes||{},merge=(t,id,r)=>Object.assign(r,updates[t+'|'+id]||{});
