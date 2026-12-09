@@ -2,6 +2,10 @@
 
 [Consulta pública](https://ricardosqzz.github.io/pcea-mg/) · [Administração](https://ricardosqzz.github.io/pcea-mg/admin.html)
 
+## Publicação do painel
+
+O GitHub Pages publica automaticamente a raiz da branch `main` quando ela recebe novas alterações. Acompanhe cada implantação na aba Actions.
+
 ## Consultar
 
 Escolha o ciclo e um dos oito municípios na coluna esquerda. O símbolo do PCEA abre o consolidado geral. Na faixa horizontal, ∑ reúne as dez ações. Ao abrir uma ação, as subações e as atividades diretamente vinculadas aparecem por município. Clique numa subação para ver suas atividades. Cada atividade mostra seu executor antes da descrição. Clique no nome para consultar as datas. No terceiro ciclo, a rosca da ação conta as atividades diretas e as de suas subações no município. Ao abrir uma subação, o gráfico passa a contar apenas suas atividades. Cada fatia representa uma atividade, com tonalidades por situação. O ícone de documento abre o extrato da aba da planilha municipal, as apurações correspondentes e os produtos públicos identificados. As planilhas integrais e documentos de trabalho ficam na pasta institucional.
