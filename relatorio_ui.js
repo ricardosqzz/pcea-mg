@@ -141,8 +141,7 @@ function paineisMunicipais(codigo,municipio=''){
   const porMunicipio=new Map(registrosIndicadores(ciclo).filter(r=>r.codigo===codigo&&db.municipios[r.municipio_id]).map(r=>[r.municipio_id,r]));
   const rows=ids.map(id=>{
    const r=porMunicipio.get(id);
-   const referencia=ciclo===3&&codigo==='A4_FISC'&&r?.periodo?.includes('Acumulado')?'acum. até set.':'';
-   return {nome:db.municipios[id],v:r?.valor??null,n:r?.numerador,d:r?.denominador,estado:r?.qualificacao||'Sem resultado informado',referencia,mantido:ciclo===3&&r?.ciclo_origem===2};
+   return {nome:db.municipios[id],v:r?.valor??null,n:r?.numerador,d:r?.denominador,estado:r?.qualificacao||'Sem resultado informado',mantido:ciclo===3&&r?.ciclo_origem===2};
   });
   return {nome:ciclo===2?'2º ciclo · janeiro a junho de 2026':'3º ciclo · julho a setembro de 2026',rows};
  });
