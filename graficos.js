@@ -1,6 +1,6 @@
 /* Motor vetorial compartilhado entre o painel, o Word e os arquivos de apresentação. */
 const Graficos = (() => {
- const W=1080, tinta='#173952', azul='#3485B5', grade='#DAE3E7', cinza='#546977';
+ const W=1080, tinta='#173952', azul='#3485B5', grade='#DAE3E7', cinza='#546977', corMantido='#526AA2';
  const pal=['#30799E','#539264','#C2783E','#885C97','#C04F58','#4E9C99','#927B43','#5A6AB1','#A85978','#617C50','#927155','#4F8090','#9A7937','#785C7F','#4E7391'];
  const fixed={'Concluído':'#4E9B50','Em andamento':'#3485B5','Não iniciado':'#B9B9B9','Em definição':'#D4AD55','Atrasado':'#C75A55','Todas':'#3485B5','Veicular':'#4E9B50','Queimadas':'#C75A55','Industrial':'#D98A46','MP10':'#3485B5','MP2,5':'#4E9B50','O3':'#D98A46'};
  const esc=s=>String(s??'').replace(/\u2014/g,'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -102,7 +102,7 @@ const Graficos = (() => {
    f.values.forEach((panel,j)=>{const left=55+j*338;txt(left,top,f.panels[j]+' · '+sum(panel.map(sum))+' itens',19,700);
     panel.forEach((vs,i)=>{const yy=top+43+i*43;txt(left,yy,f.years[i],14);let x=left+63;for(const [k,v] of vs.entries()){const w=v*208/bound;const cor=color(f.cats[k],k);rect(x,yy-16,w,19,cor,f.years[i]+' · '+f.cats[k]+': '+fmt(v));if(w>=fmt(v).length*8+8)txt(x+w/2,yy-2,fmt(v),13,700,'middle',tintaRotulo(cor));x+=w;add(f.panels[j],f.years[i],f.cats[k],v,'itens','','','','')}txt(x+5,yy,fmt(sum(vs)),14,700)});axis(left+63,208,bound,false,top+f.years.length*43+28)});y+=f.years.length*43+76;
   }else if(f.tipo==='cobertura'){
-   const cores=['#2F7D70','#C58641','#526AA2','#DDE5EA'];
+   const cores=['#2F7D70','#C58641',corMantido,'#DDE5EA'];
    legendaCentral(f.cats.map((c,i)=>[c,cores[i]]));
    const left=320,width=535;
    txt(48,y+13,'Indicador',16,700);
@@ -131,11 +131,13 @@ const Graficos = (() => {
   }else if(f.tipo==='barras'||f.tipo==='poluentes'){
    const group=f.tipo==='poluentes';if(group)legend(f.cats);
    const panels=group?[{nome:'',rows:f.rows.flatMap(r=>r.vs.map((p,i)=>({nome:r.nome,serie:f.cats[i],v:p.v>0?p.v:null,bruto:p.v,estado:p.v==null?'Sem série':p.v<=0?'Sem meta positiva':'',estacao:p.estacao,cor:color(f.cats[i],i)})))}]:f.panels;
+   if(panels.some(p=>p.rows.some(r=>r.mantido&&Number.isFinite(r.v))))legendaCentral([['Sem nova apuração',corMantido]]);
    for(const p of panels){if(p.nome){txt(48,y,p.nome,18,700);y+=31}const pc=f.unidade==='%';const max=pc?100:Math.max(1,...p.rows.map(r=>Math.abs(r.v||0)));const left=group?315:318,width=465;let prev='';
     for(const r of p.rows){const h=group?21:(panels.length>1?27:42);if(!group||r.nome!==prev)txt(48,y+2,r.nome,group?15:16);if(group)txt(294,y+2,r.serie,13,400,'end',cinza);
-     line(left,y-12,left,y+5);if(r.v!=null&&r.v!==0)rect(left,y-12,Math.abs(r.v)*width/max,group?12:16,r.cor||azul);
+     line(left,y-12,left,y+5);if(r.v!=null&&r.v!==0)rect(left,y-12,Math.abs(r.v)*width/max,group?12:16,r.mantido?corMantido:r.cor||azul,r.mantido?'Sem nova apuração':'');
+     if(r.v===0&&r.mantido)dot(left,y-4,4,corMantido);
      const referencia=r.referencia?' · '+r.referencia:'';
-     txt(left+(r.v==null?0:Math.abs(r.v)*width/max)+8,y+2,statusText(r)+referencia,group?14:15,r.v==null?400:700,'start',r.v==null?cinza:tinta);add(p.nome,r.nome,r.serie||'',group?r.bruto:r.v,f.unidade,r.n,r.d,(r.estado||'')+referencia,r.estacao);prev=r.nome;y+=h}
+     txt(left+(r.v==null?0:Math.abs(r.v)*width/max)+8,y+2,statusText(r)+referencia,group?14:15,r.v==null?400:700,'start',r.v==null?cinza:tinta);add(p.nome,r.nome,r.serie||'',group?r.bruto:r.v,f.unidade,r.n,r.d,(r.mantido?'Sem nova apuração':r.estado||'')+referencia,r.estacao);prev=r.nome;y+=h}
     axis(left,width,max,pc);y+=57}
   }else if(f.tipo==='linhas'){
    const left=92,right=1020,top=y+6,height=300,base=top+height;

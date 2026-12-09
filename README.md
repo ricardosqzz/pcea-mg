@@ -4,7 +4,7 @@
 
 ## Publicação do painel
 
-O GitHub Pages publica automaticamente a raiz da branch `main` quando ela recebe novas alterações. Acompanhe cada implantação na aba Actions.
+O GitHub Actions valida as planilhas da pasta `ciclos/`, gera a base de dados dos novos ciclos e publica o site no GitHub Pages quando a branch `main` recebe alterações. O navegador monta os gráficos em SVG a partir dos dados publicados. Acompanhe cada implantação na aba **Actions**.
 
 ## Consultar
 
@@ -18,12 +18,33 @@ A base M81 de 03/12/2026 reúne 195 itens (80 ações municipais e 115 subaçõe
 
 Os indicadores municipais dispõem de 34 resultados em 56 combinações, incluindo seis preliminares. Belo Horizonte, Ipatinga e Timóteo têm acompanhamento estrutural atualizado e indicadores municipais sem resposta. Os gráficos municipais mostram a apuração completa de cada ciclo, com os valores corrigidos incorporados ao período de origem. A Ação 4 reúne os resultados municipais e a avaliação da cobertura documental da FEAM.
 
-## Editar e abrir um ciclo
+## Atualizar um ciclo por planilha
 
-1. Abra Administração e conecte sua credencial individual do GitHub. Para um token refinado, selecione o repositório `ricardosqzz/pcea-mg` e dê a permissão **Contents → Read and write**. Cole o token no campo de credencial. Ele permanece na memória da aba até desconectar ou fechar a página.
-2. Para corrigir o terceiro ciclo, selecione o tipo de registro, o município, a ação e o registro. Atualize o texto, a situação ou o valor, revise a referência e clique em **Publicar alteração**. O GitHub guarda cada revisão em um commit. O painel de consulta carrega a revisão pública ao reabrir a página.
-3. Em **Cadastrar novo ciclo**, informe número, período e datas. Cadastre o bloco de ação ou subação de cada município antes de lançar suas atividades. A situação do bloco tem formulário próprio. Indicadores e calendário também possuem cadastros específicos. Deixe o valor numérico vazio se a apuração estiver pendente. Informe zero quando esse for o resultado apurado.
-4. Em **Vínculo com Power BI**, cole o endereço do relatório no serviço institucional. O visualizador passa a mostrar **Abrir no Power BI** e o serviço utiliza suas próprias permissões de acesso.
+1. Baixe [o modelo Excel](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx) e preencha **Ciclo**, **Execução** e **Indicadores**. Use uma planilha por ciclo a partir do 4º. Preencha apenas os registros daquele ciclo e mantenha cada município, ação, subação e número de atividade estável ao reenviar a planilha.
+2. Na [pasta ciclos](./ciclos), use **Add file → Upload files**. Envie o arquivo `.xlsx`, por exemplo `ciclo-04.xlsx`. Para corrigir uma planilha anterior, use o mesmo nome.
+3. Para revisar antes da publicação, envie para uma nova branch, abra um pull request e aguarde **Validar planilhas e montar painel** na aba **Checks**. Incorpore o pull request na `main` após a validação. A aba **Actions** acompanha a publicação. Se houver erro, consulte o arquivo, a aba e a linha informados no registro do workflow.
+4. Escolha o novo ciclo no seletor do painel para consultar as ações, os indicadores e o calendário. Valores históricos mantidos aparecem como **Sem nova apuração**.
+
+As planilhas e seu histórico ficam visíveis no repositório público. Envie somente dados autorizados para divulgação.
+
+## Corrigir um registro
+
+- **Pelo formulário**. Abra [Administração](https://ricardosqzz.github.io/pcea-mg/admin.html). Conecte um token refinado de sua conta do GitHub, limitado a este repositório e com **Contents → Read and write**. Selecione o ciclo e o registro, edite o campo e use **Publicar alteração**. O token fica na memória da aba e a alteração vira um commit. A Administração também oferece cadastro manual de ciclos, calendário e vínculo com Power BI.
+- **Pelo GitHub**. Abra [edicoes.json](./edicoes.json), clique no lápis e grave um commit. Em `ajustes`, o terceiro ciclo usa `item|<identificador>` para ação ou subação e `atividade|<identificador>` para atividade. Nos ciclos importados, use `registro|<identificador>`. O botão de documento do painel informa o identificador. Grave só os campos alterados. Use `nome` para ações e subações e `atividade` para a descrição da atividade. Se já houver outros ajustes, acrescente os campos ao objeto existente.
+- Neste exemplo, `4|BETIM|1|1.1` aponta para a Subação 1.1 de Betim, e `4|BETIM|1|1.1|atv-2` aponta para sua Atividade 2.
+
+```json
+{
+  "registro|4|BETIM|1|1.1": { "nome": "Descrição atualizada da subação" },
+  "registro|4|BETIM|1|1.1|atv-2": { "atividade": "Descrição atualizada da atividade" }
+}
+```
+
+As correções pontuais de planilhas ficam registradas em `edicoes.json` e continuam valendo quando a mesma planilha é reenviada. Se a revisão da planilha passar a substituir uma correção anterior, retire a chave ou campo correspondente em `ajustes`.
+
+## Gerenciar acesso
+
+O proprietário gerencia o acesso em **Settings → Collaborators → Add people**. Em um repositório de conta pessoal, a conta proprietária administra as configurações e os colaboradores convidados recebem acesso de escrita. Assim, a edição pelo GitHub e por Administração depende da permissão de escrita confirmada pelo GitHub. Para administrar o mesmo repositório com múltiplas contas e papéis separados de **Write** e **Admin**, o GitHub oferece essas funções em repositórios de organizações.
 
 A sincronização para o Power BI está disponível na pasta institucional em `Sincronizar_GitHub.cmd`. Em seguida, use **Atualizar** no Desktop.
 

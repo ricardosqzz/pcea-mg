@@ -106,10 +106,10 @@ function cartoesIndicadores(codes,raw){
   h+='<section class="ind-grupo"><h2>'+E(nivel==='Municipal'?'Indicadores municipais':nivel==='Estadual'?'Indicadores estaduais':'Qualidade do ar por município')+'</h2><div class="ind-cards">';
   for(const c of grupo){
    const id=c.codigo_indicador,rs=raw.filter(r=>r.codigo===id&&(nivel!=='Municipal'||db.municipios[r.municipio_id])),nums=rs.filter(r=>typeof r.valor==='number');
-   const referencia=rs.some(r=>/referência anterior/i.test(r.qualificacao));
+   const referencia=rs.some(r=>/referência anterior|sem nova apuração/i.test(r.qualificacao));
    const completo=rs.length===1&&rs[0].qualificacao==='100% apurado';
    const valor=completo?'100% apurado':rs.length===1&&nums.length?fmt(nums[0].valor)+' '+(nums[0].unidade||''):rs.length?nums.length+'/'+rs.length:'Sem ficha';
-   const periodo=referencia?'Referência anterior':rs.length===1&&rs[0].qualificacao?rs[0].qualificacao:'Fichas com valor';
+   const periodo=referencia?'Sem nova apuração':rs.length===1&&rs[0].qualificacao?rs[0].qualificacao:'Fichas com valor';
    h+='<button class="ind-card" data-indicador="'+E(id)+'"><small>'+E(c.acao)+'</small><strong>'+E(nomeIndicador(id))+'</strong><b>'+E(valor)+'</b><span>'+E(completo?'':rs.length?periodo:'Sem apuração neste recorte')+'</span></button>'
   }h+='</div></section>'
  }return h
@@ -141,8 +141,8 @@ function paineisMunicipais(codigo,municipio=''){
   const porMunicipio=new Map(registrosIndicadores(ciclo).filter(r=>r.codigo===codigo&&db.municipios[r.municipio_id]).map(r=>[r.municipio_id,r]));
   const rows=ids.map(id=>{
    const r=porMunicipio.get(id);
-   const referencia=ciclo===3&&r?.ciclo_origem===2?'2º ciclo':ciclo===3&&codigo==='A4_FISC'&&r?.periodo?.includes('Acumulado')?'acum. até set.':'';
-   return {nome:db.municipios[id],v:r?.valor??null,n:r?.numerador,d:r?.denominador,estado:r?.qualificacao||'Sem resultado informado',referencia};
+   const referencia=ciclo===3&&codigo==='A4_FISC'&&r?.periodo?.includes('Acumulado')?'acum. até set.':'';
+   return {nome:db.municipios[id],v:r?.valor??null,n:r?.numerador,d:r?.denominador,estado:r?.qualificacao||'Sem resultado informado',referencia,mantido:ciclo===3&&r?.ciclo_origem===2};
   });
   return {nome:ciclo===2?'2º ciclo · janeiro a junho de 2026':'3º ciclo · julho a setembro de 2026',rows};
  });
@@ -153,7 +153,7 @@ const rotulosCobertura={
  A7_OP:'A7 Operações',A7_ETAPAS:'A7 Implantação',A8_EDAMB:'A8 Educação',
  A9_MP10:'A9 MP10',A9_MP25:'A9 MP2,5',A9_O3:'A9 O3',A10_EDA:'A10 Capacitação'
 };
-const situacoesCobertura=['Apurado no 3º ciclo','Preliminar no 3º ciclo','Apurado antes · sem nova apuração','Sem resultado'];
+const situacoesCobertura=['Apurado no 3º ciclo','Preliminar no 3º ciclo','Sem nova apuração','Sem resultado'];
 function resultadoCobertura(ator,atual,anterior){
  const aplicavel=!plain(atual?.qualificacao).startsWith('nao aplicavel');
  const ultimo=aplicavel?(Number.isFinite(atual?.valor)?atual:Number.isFinite(anterior?.valor)?anterior:null):null;
@@ -177,7 +177,7 @@ function figuraCobertura(f){
   const [periodoComum]=periodos;
   const ano=periodos.size===1&&periodoComum?.endsWith(' · anual')?periodoComum.slice(0,4):'';
   const resumo=atores.length===1&&Number.isFinite(valor.valor)
-   ?fmt(valor.valor)+(valor.unidade==='%'?'%':' '+valor.unidade)+' · '+(valor.situacao===2?'2º ciclo':'3º ciclo')
+   ?fmt(valor.valor)+(valor.unidade==='%'?'%':' '+valor.unidade)
    :disponiveis+'/'+total+(ano?' · '+ano+' (anual)':' com valor');
   return {nome,vs,resultados,resumo};
  }
