@@ -24,10 +24,22 @@ function baseDoPlano(){
  const link=(url,titulo)=>'<a target="_blank" rel="noopener" href="'+E(url)+'">'+E(titulo)+'</a>';
  return '<details class="base-plano"><summary>Base normativa do plano</summary><p>A '+link(origem,'Resolução CONAMA 491/2018, art. 5º')+' exigiu dos estados a elaboração do Plano de Controle de Emissões Atmosféricas. A '+link(leis.padroes[1],'Resolução CONAMA 506/2024')+' revogou esse dispositivo. A '+link(leis.ar[1],'Lei 14.850/2024, arts. 13 e 16')+' prevê os planos de gestão da qualidade do ar e estabelece o conteúdo mínimo do plano estadual.</p></details>'
 }
+const artigosPorAcao={
+ 1:{ar:'arts. 11 e 12 · fontes, poluentes e metodologia do inventário',pronar:'art. 3º, IX · inventários de emissões'},
+ 2:{ar:'art. 12, I e III · fontes e distribuição geográfica das emissões'},
+ 3:{ar:'art. 10, I e II · tecnologias disponíveis e viabilidade de aplicação'},
+ 4:{cooperacao:'competência municipal e fiscalização pelo órgão licenciador',pronar:'art. 3º, I e XIII · limites de emissão e licenciamento'},
+ 5:{ar:'art. 11, parágrafo único · dados municipais de circulação',mobilidade:'princípios e objetivos da mobilidade urbana'},
+ 6:{mobilidade:'desenvolvimento sustentável e redução dos custos ambientais dos deslocamentos'},
+ 7:{transito:'fiscalização municipal de emissões de veículos',ar:'art. 7º, § 2º, I · inspeção e manutenção de veículos em uso'},
+ 8:{fogo:'arts. 4º, VII, e 29 · conscientização e educação ambiental',pronar:'art. 3º, XIV · manejo integrado do fogo'},
+ 9:{padroes:'art. 3º e Anexo I · padrões por poluente e período de referência'},
+ 10:{ar:'art. 5º, VI · modelos de qualidade do ar e cenários'}
+};
 function fichaAcao(id){
  const [objetivo,...normas]=objetivos[id];
- const links=normas.map(k=>leis[k]).map(([n,u])=>'<a target="_blank" rel="noopener" href="'+E(u)+'">'+E(n)+' ↗</a>').join('');
- return '<section class="action-brief"><strong>Objetivo da ação</strong><p>'+E(objetivo)+'</p><strong>Referências normativas da ação</strong><div>'+links+'</div>'+baseDoPlano()+'</section>'
+ const links=normas.map(k=>[leis[k][0]+', '+artigosPorAcao[id][k],leis[k][1]]).map(([n,u])=>'<a target="_blank" rel="noopener" href="'+E(u)+'">'+E(n)+' ↗</a>').join('');
+ return '<section class="action-brief"><strong>Objetivo da ação</strong><p>'+E(objetivo)+'</p><strong>Referências normativas da ação</strong><div>'+links+'</div>'+baseDoPlano()+(id===3&&S.c===3?'<p>'+E(textoManual)+'</p>':'')+'</section>'
 }
 function notaProcesso(id){
  const dados=RT3.institucional.sei;const numero=dados[id]||dados[db.municipios[id]];
