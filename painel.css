@@ -87,3 +87,5 @@ html[data-theme=escuro] .tag[data-situacao="concluido"]{--status-bg:#1a4230;--st
  .picker-rail>div{flex:none;height:auto;max-height:170px;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr))}
  .picker-layout>.box,.picker-main{min-height:0}
 }
+
+.block-chart{margin-top:1.5rem;border-top:1px solid var(--line);padding-top:.75rem}.sheet-scroll{max-height:52vh;overflow:auto;margin:.7rem 0}.sheet-scroll th,.sheet-scroll td{text-align:left;vertical-align:top;padding:.4rem;border-bottom:1px solid var(--line)}#docContent summary{cursor:pointer;font-weight:600;margin:.6rem 0}
