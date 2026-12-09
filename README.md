@@ -12,11 +12,11 @@ Escolha o ciclo e um dos oito municípios na coluna esquerda. O símbolo do PCEA
 
 O seletor do gráfico alterna entre rosca e barras. Confira a unidade selecionada, ações e subações ou atividades, ao interpretar o denominador. Na aba Indicadores, escolha a ação e o indicador para consultar sua unidade, período e situação de apuração. A primeira apuração é semestral. No Calendário, filtre por município, ação, mês e tipo de registro. Um prazo com dia definido aparece na data prevista. Um término datado com situação concluída aparece na data de conclusão. Términos com situação divergente ficam em “Término a conferir”. Os marcos oficiais gerais acompanham a seleção. Use “Abrir registro” para acessar a ficha de origem. O controle no cabeçalho alterna entre claro e escuro e guarda a preferência no navegador.
 
-## Terceiro ciclo · v02
+## Terceiro ciclo
 
-A base M81 de 03/12/2026 reúne 195 itens (80 ações municipais e 115 subações) e 821 atividades nas oito planilhas. Há 19 itens concluídos, 115 em andamento, 58 não iniciados e três em definição. Dos 195, 134 apresentam avanço (68,7%). As bases anteriores registram 204 no M80 e 206 no executivo AEST.
+A base M81 de 03/12/2026 reúne 195 itens (80 ações municipais e 115 subações) e 821 atividades nas oito planilhas. Há 19 itens concluídos, 115 em andamento, 58 não iniciados e três em definição. Dos 195, 134 apresentam avanço (68,7%). As atualizações são consolidadas a partir das informações recebidas dos atores responsáveis por cada ação.
 
-Os indicadores municipais dispõem de 34 resultados em 56 combinações, incluindo seis preliminares. Belo Horizonte, Ipatinga e Timóteo têm acompanhamento estrutural atualizado e indicadores municipais sem resposta. O gráfico por período identifica separadamente a primeira apuração publicada, as retificações documentadas e a segunda apuração.
+Os indicadores municipais dispõem de 34 resultados em 56 combinações, incluindo seis preliminares. Belo Horizonte, Ipatinga e Timóteo têm acompanhamento estrutural atualizado e indicadores municipais sem resposta. Os gráficos municipais mostram a apuração completa de cada ciclo, com os valores corrigidos incorporados ao período de origem. A Ação 4 reúne os resultados municipais e a avaliação da cobertura documental da FEAM.
 
 ## Editar e abrir um ciclo
 
@@ -29,4 +29,4 @@ A sincronização para o Power BI está disponível na pasta institucional em `S
 
 ## Comparação e exportação
 
-Na aba **Comparativo**, escolha a dimensão para ver os ciclos 1, 2 e 3 lado a lado. As opções incluem sete figuras gerais e o cronograma de cada um dos oito municípios. As composições admitem rosca e barras. Use PNG, SVG ou CSV para exportar a seleção. Em **Figuras do relatório**, o botão de download reúne as 17 figuras e os 11 anexos. O manifesto do ZIP registra o recorte, as fontes e os critérios de cada figura.
+Na aba **Comparativo**, escolha a dimensão para ver os ciclos 1, 2 e 3 lado a lado. As opções incluem sete figuras gerais e o cronograma de cada um dos oito municípios. As composições admitem rosca e barras. Use PNG, SVG ou CSV para exportar a seleção. Em **Figuras do relatório**, o botão de download reúne as 17 figuras e os 11 anexos. O manifesto do ZIP registra o recorte, as fontes e os critérios de cada figura. O painel de novos ciclos gera os gráficos dos recortes cadastrados. O Comparativo geral e a galeria do relatório têm recortes definidos para os ciclos 1 a 3.

@@ -97,12 +97,16 @@ const navIcons={
  'Documentos':'M5 3h9l5 5v13H5z M14 3v6h5 M8 13h8 M8 17h6'
 };
 function conferencia(){
- const c=RT3.contagem;
- const linhas=c.municipios.slice().sort((a,b)=>db.municipios[a.id].localeCompare(db.municipios[b.id],'pt-BR')).map(r=>{
-  const variacao=r.depois-r.antes;
-  return '<tr><th scope="row">'+E(db.municipios[r.id])+'</th><td>'+r.antes+'</td><td>'+r.depois+'</td><td>'+variacao+'</td><td>'+E(r.ausentes.join(', ')||'-')+'</td><td>'+E(r.incluidos.join(', ')||'-')+'</td></tr>'
- }).join('');
- return '<details class="audit-count" id="contagem"><summary>Conferir a contagem do 3º ciclo</summary><p>O corte executivo preliminar da AEST de 27/10 soma '+c.executivo+' itens por situação. O detalhe disponível nesse corte tem '+c.detalhe+' identificadores. A correspondência individual dos '+c.executivo+' permanece em conciliação.</p><p>Os anexos municipais e os identificadores únicos de ações e subações confirmam os dois totais de dezembro. A variação abaixo compara códigos por município. Uma renumeração pode mudar o código da mesma entrega.</p><div class="table-wrap" tabindex="0" aria-label="Variação por município"><table><thead><tr><th>Município</th><th>02/12</th><th>03/12</th><th>Variação</th><th>Códigos ausentes em 03/12</th><th>Códigos novos em 03/12</th></tr></thead><tbody>'+linhas+'</tbody><tfoot><tr><th>Total</th><td>'+c.antes+'</td><td>'+c.depois+'</td><td>'+(c.depois-c.antes)+'</td><td>'+c.municipios.reduce((n,r)=>n+r.ausentes.length,0)+'</td><td>'+c.municipios.reduce((n,r)=>n+r.incluidos.length,0)+'</td></tr></tfoot></table></div></details>'
+ const registros=rowsFor(3),itens=uniq(registros,'item_id');
+ const linhas=names.map(id=>{
+  const blocos=itens.filter(r=>r.municipio_id===id);
+  const subacoes=blocos.filter(r=>plain(r.tipo)==='subacao'||/^suba/i.test(r.item)).length;
+  const atividades=registros.filter(r=>r.municipio_id===id&&r.atividade_id).length;
+  return {id,acoes:blocos.length-subacoes,subacoes,atividades};
+ });
+ const tr=({id,acoes,subacoes,atividades})=>'<tr><th scope="row">'+E(db.municipios[id]||'Total')+'</th><td>'+acoes+'</td><td>'+subacoes+'</td><td>'+(acoes+subacoes)+'</td><td>'+atividades+'</td></tr>';
+ const total=linhas.reduce((t,r)=>({acoes:t.acoes+r.acoes,subacoes:t.subacoes+r.subacoes,atividades:t.atividades+r.atividades}),{acoes:0,subacoes:0,atividades:0});
+ return '<details class="audit-count" id="contagem"><summary>Conferir a contagem do 3º ciclo</summary><p>Consolidação das informações recebidas dos atores responsáveis por cada ação. A contagem considera os registros únicos de cada município e acompanha as atividades separadamente.</p><div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Município</th><th scope="col">Ações</th><th scope="col">Subações</th><th scope="col">Total de ações e subações</th><th scope="col">Atividades</th></tr></thead><tbody>'+linhas.map(tr).join('')+'</tbody><tfoot>'+tr(total)+'</tfoot></table></div></details>'
 }
 function atorCurto(r){
  const original=String(r.responsavel||'').trim();
@@ -200,7 +204,7 @@ function plan(){
  const metric=db.metricas.find(r=>r.ciclo_id===S.c);
  const statuses=executive?[['Não iniciado',metric.nao_iniciado],['Em andamento',metric.em_andamento],['Concluído',metric.concluido],['Em definição',metric.em_definicao],['Atrasado',metric.atrasado]].filter(x=>x[1]>0):group(unit==='Atividades'?view.filter(r=>r.atividade_id).map(r=>label(r.situacao)):it.map(r=>label(r.situacao_item)));
  const itemTotal=executive?metric.total_itens:it.length;
- let html='';
+ let html=note('Atualizações consolidadas a partir das informações recebidas dos atores responsáveis por cada ação.');
  if(S.m)html+=notaProcesso(S.m);
  const detalheFim=html.length;
  html+='<div class="kpis">'+kpi(itemTotal,executive?'Ações e subações do plano':S.c>3?'Itens com situação registrada':'Ações e subações no recorte')+kpi(acts.length||((S.c===1||S.c===2)?'Sem registro':0),'Atividades documentadas no bloco ou recorte')+(executive?kpi(fmt(100*metric.com_avanco/metric.total_itens)+'%','Itens com avanço'):'')+'</div>';
@@ -231,17 +235,22 @@ function resultadoVigente(r){
   periodo:meta.ciclo_origem===2?'2º ciclo · '+meta.periodo:r.periodo,
   arquivo:meta.ciclo_origem===2?anterior.arquivo:r.arquivo,valor_periodo:r.valor,qualificacao_periodo:r.qualificacao};
 }
-function indicatorRows(){return (S.c===2?db.semestre:S.c===3?db.indic.map(resultadoVigente):S.c>3?ext.registros.filter(r=>r.ciclo===S.c&&r.kind==='indicador'):[]).filter(allowed)}
+function registrosIndicadores(ciclo){
+ if(ciclo===2)return db.semestre;
+ if(ciclo===3)return db.indic.map(resultadoVigente);
+ return ext.registros.filter(r=>r.ciclo===ciclo&&r.kind==='indicador');
+}
+function indicatorRows(){return registrosIndicadores(S.c).filter(allowed)}
 function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a||+r.acao.split(' ').pop()===S.a);const rows=raw.filter(r=>!S.ind||r.codigo===S.ind);
  const values=group(rows.map(r=>r.qualificacao||'Sem qualificação'));let h='<div class="picker-layout">'+navegacao('Indicadores','indicador',S.ind,[['','Visão geral'],...codes.map(r=>[r.codigo_indicador,nomeIndicador(r.codigo_indicador)])])+'<div class="picker-main">';
- if(S.c!==3)h+=note(S.c===2?'Primeiro agrupamento, janeiro a junho de 2026. A cobertura institucional validada é de 50/79 combinações aplicáveis (63,3%). A Ação 9 conserva a referência anual.':S.c===3?'Segunda apuração, julho a setembro de 2026. As fichas recebidas são preliminares.':'Os resultados são apresentados para o ciclo selecionado.');
+ if(S.c!==3)h+=note(S.c===2?'Primeira apuração, janeiro a junho de 2026. Os resultados consolidam as informações recebidas dos responsáveis. A Ação 9 conserva a referência anual.':'Os resultados são apresentados para o ciclo selecionado.');
  const situacao=()=>chartBox('Situação da apuração',values,'registros','Qualificação das fichas do recorte.');
  if(!S.ind){
-  h+=dashboardIndicadores(rows)+situacao()+'</div></div>'+cartoesIndicadores(codes,raw);
+  h+=dashboardIndicadores(rows)+(S.c===3&&(!S.a||S.a===4)?avaliacaoFeam()+'<button type="button" data-indicador="A4_FISC">Consultar os resultados da Ação 4 ›</button>':'')+situacao()+'</div></div>'+cartoesIndicadores(codes,raw);
   $('body').innerHTML=h;return
  }
  const c=codes.find(c=>c.codigo_indicador===S.ind),ficha=fichaIndicador[S.ind];
- h+='<section class="box ind-intro"><button class="route-back" data-indicador="">‹ Todos os indicadores</button><small>'+E(c?.acao)+' · '+E(c?.nivel_apuracao)+'</small><h2>'+E(nomeIndicador(S.ind))+'</h2><p>'+E(ficha?.[1]||c?.indicador)+'</p></section>';
+ h+='<section class="box ind-intro"><button class="route-back" data-indicador="">‹ Todos os indicadores</button><small>'+E(c?.acao)+' · '+E(S.ind==='A4_FISC'?'Municipal e estadual':c?.nivel_apuracao)+'</small><h2>'+E(nomeIndicador(S.ind))+'</h2><p>'+E(ficha?.[1]||c?.indicador)+'</p></section>';
  const graficosAnteriores=exportaveis.size;
  h+=dashboardIndicadores(rows);
  let temResultado=exportaveis.size>graficosAnteriores;
@@ -249,13 +258,9 @@ function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a
   const f=RT3.figuras.find(f=>f.id===({A9_MP10:'anexo_IX',A9_MP25:'anexo_X',A9_O3:'anexo_XI'})[S.ind]);
   if(f){h+='<section class="box">'+graficoPainel({...f,rows:f.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])})+'</section>';temResultado=true}
  }
+ if(S.c===3&&S.ind==='A4_FISC')h+=avaliacaoFeam()+graficoFeam()+'<button type="button" data-abrir-feam>Consultar autos e prioridades da FEAM ›</button>';
  if(!temResultado)h+=situacao();
  h+='</div></div>';
- if(S.c===3&&S.ind==='A4_FISC'){
-  h+=notaProcesso('FEAM')+((!S.m||S.m==='TIMOTEO')?note(RT3.institucional.referencia):'')+'<button data-abrir-feam>Ver autos e prioridades da FEAM ›</button>';
-  const f=RT3.figuras.find(f=>f.id==='figura_11'),p=f.panels.find(p=>p.nome.includes('FEAM'));
-  h+='<section class="box">'+graficoPainel({...f,id:'feam_documental',titulo:'Cobertura documental da FEAM',sub:'Fiscalização estadual',panels:[{...p,rows:p.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])}]})+'</section>'
- }
  if(temResultado)h+=situacao();
  if(S.ind==='A5_INV_VEIC'&&[2,3].includes(S.c))h+=note('Corte semestral validado · 2 de 8 municípios no acumulado e 1 de 3 inventários previstos para 2026.');
  if(S.ind&&!(S.c===3&&['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'].includes(S.ind))){for(const un of new Set(rows.map(r=>r.unidade))){const rr=rows.filter(r=>r.unidade===un);const f={id:'indicador_'+S.ind+'_'+String(un||'').replace(/[^a-z0-9]/gi,'')+'_c'+S.c,tipo:'barras',titulo:rr[0].indicador,sub:recorteAtual(),unidade:un||'unidades',panels:[{nome:'',rows:rr.map(r=>({nome:cityName(r),v:r.valor,estado:r.qualificacao}))}],nota:'A situação documental acompanha cada resultado.',fonte:'Fonte: fichas de indicadores do PCEA-MG.'};h+='<section class="box"><h2>Valores informados</h2>'+graficoPainel(f)+'</section>'}}

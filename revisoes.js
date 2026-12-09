@@ -1,4 +1,15 @@
+function consolidarSemestre(base){
+ const retificacoes=new Map((base.revisoes_semestre||[]).map(r=>[r.municipio_id+'|'+r.codigo,r]));
+ return base.semestre.map(r=>{
+  const ajuste=retificacoes.get(r.municipio_id+'|'+r.codigo);
+  if(!ajuste)return r;
+  return {...r,valor:ajuste.valor,numerador:ajuste.n,denominador:ajuste.d,
+   qualificacao:ajuste.valor==null?'Sem resultado informado':'Apurado',
+   arquivo:'Apuração do 2º ciclo · informações encaminhadas pelos responsáveis'};
+ });
+}
 function aplicarRevisoes(base,ed){
+ base.semestre=consolidarSemestre(base);
  const updates=ed.ajustes||{},merge=(t,id,r)=>Object.assign(r,updates[t+'|'+id]||{});
  const parents=new Map();
  for(const r of base.expl){if(!r.atividade_id)parents.set(r.item_id,merge('item',r.item_id,r))}
