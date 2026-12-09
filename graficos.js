@@ -98,9 +98,29 @@ const Graficos = (() => {
    });
    if(compact)y=Math.max(y,inicio+compactHeight);
   }else if(f.tipo==='prazos'){
-   legend(f.cats);const max=Math.max(...f.values.flat().map(sum),1);const bound=max<8?Math.ceil(max/2)*2:Math.ceil(max/4)*4;const top=y;
-   f.values.forEach((panel,j)=>{const left=55+j*338;txt(left,top,f.panels[j]+' · '+sum(panel.map(sum))+' itens',19,700);
-    panel.forEach((vs,i)=>{const yy=top+43+i*43;txt(left,yy,f.years[i],14);let x=left+63;for(const [k,v] of vs.entries()){const w=v*208/bound;const cor=color(f.cats[k],k);rect(x,yy-16,w,19,cor,f.years[i]+' · '+f.cats[k]+': '+fmt(v));if(w>=fmt(v).length*8+8)txt(x+w/2,yy-2,fmt(v),13,700,'middle',tintaRotulo(cor));x+=w;add(f.panels[j],f.years[i],f.cats[k],v,'itens','','','','')}txt(x+5,yy,fmt(sum(vs)),14,700)});axis(left+63,208,bound,false,top+f.years.length*43+28)});y+=f.years.length*43+76;
+   legend(f.cats);
+   const max=Math.max(...f.values.flat().map(sum),1);
+   const bound=max<8?Math.ceil(max/2)*2:Math.ceil(max/4)*4;
+   const top=y,largura=208,altura=19,passo=43;
+   for(const [j,panel] of f.values.entries()){
+    const left=55+j*338,base=left+63;
+    txt(left,top,f.panels[j]+' · '+sum(panel.map(sum))+' itens',19,700);
+    for(const [i,vs] of panel.entries()){
+     const topo=top+passo*(i+1)-16,centro=topo+altura/2;
+     txt(left,centro+5,f.years[i],14);
+     let x=base;
+     for(const [k,v] of vs.entries()){
+      const w=v*largura/bound,cor=color(f.cats[k],k),valor=fmt(v);
+      rect(x,topo,w,altura,cor,f.years[i]+' · '+f.cats[k]+': '+valor);
+      if(w>=valor.length*8+8)txt(x+w/2,centro+4.5,valor,13,700,'middle',tintaRotulo(cor));
+      x+=w;
+      add(f.panels[j],f.years[i],f.cats[k],v,'itens','','','','');
+     }
+     txt(x+8,centro+4.25,fmt(sum(vs)),12,500,'start',cinza);
+    }
+    axis(base,largura,bound,false,top+f.years.length*passo+28);
+   }
+   y+=f.years.length*passo+76;
   }else if(f.tipo==='cobertura'){
    const cores=['#2F7D70','#C58641',corMantido,'#DDE5EA'];
    legendaCentral(f.cats.map((c,i)=>[c,cores[i]]));
