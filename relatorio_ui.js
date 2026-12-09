@@ -45,15 +45,25 @@ function notaProcesso(id){
  const dados=RT3.institucional.sei;const numero=dados[id]||dados[db.municipios[id]];
  return numero?'<div class="sei-note"><span>Processo SEI · '+E(db.municipios[id]||id)+'</span><strong>'+E(numero)+'</strong></div>':''
 }
+function avaliacaoFeam(){
+ const x=RT3.institucional,rs=x.prioridades.filter(r=>!S.m||r.municipio===S.m);
+ const comAuto=rs.filter(r=>r.autos).length;
+ const cobertura=rs.length?kpi(fmt(100*comAuto/rs.length)+'%',comAuto+' de '+rs.length+' prioridades com cópia de auto'):empty('Sem lista de prioridades disponível para este município.');
+ const totais=S.m?'':kpi(x.total,'Autos com cópia')+kpi(x.grupos,'Empresas ou grupos distintos');
+ return '<section class="box"><h2>Avaliação da FEAM · Ação 4</h2><p>Cobertura documental até 04/12/2026, incluindo fiscalizações posteriores ao trimestre.</p><div class="ind-kpis">'+cobertura+totais+'</div><p>A meta anual acompanha as fiscalizações pactuadas no cronograma. O percentual de cumprimento aguarda validação pela FEAM.</p></section>';
+}
+function painelFeamCobertura(){
+ return RT3.figuras.find(f=>f.id==='figura_11').panels.find(p=>p.nome.includes('FEAM'));
+}
+function graficoFeam(){
+ const p=painelFeamCobertura();
+ return '<section class="box">'+graficoPainel({id:'feam_cobertura',tipo:'barras',titulo:'Prioridades com cópia de auto',sub:'FEAM · cobertura documental até 04/12/2026',unidade:'%',panels:[{...p,nome:'',rows:p.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])}]})+'</section>';
+}
 function painelFeam(){
- const x=RT3.institucional,rs=x.prioridades.filter(r=>!S.m||r.municipio===S.m),anexos=rs.filter(r=>r.autos);
- let h=notaProcesso('FEAM')+'<section class="box"><h2>Fiscalizações de fontes fixas</h2><p>Documentação disponível até 04/12/2026, incluindo vistorias posteriores ao trimestre de julho a setembro.</p>';
- if(!S.m)h+='<div class="ind-kpis">'+kpi(x.total,'Autos com cópia')+kpi(x.grupos,'Empresas ou grupos distintos nos autos')+kpi(anexos.length+'/'+rs.length,'Prioridades com cópia de auto')+'</div>';
- else h+=rs.length?kpi(anexos.length+'/'+rs.length,'Prioridades com cópia de auto'):empty('Sem empreendimento na lista de prioridades desta referência.');
- h+='<p>Meta institucional: executar as fiscalizações pactuadas no cronograma anual. Percentual de cumprimento pendente de validação pela FEAM.</p></section>';
+ const x=RT3.institucional,rs=x.prioridades.filter(r=>!S.m||r.municipio===S.m);
+ let h=notaProcesso('FEAM')+avaliacaoFeam();
  if(!S.m||S.m==='TIMOTEO')h+=note(x.referencia);
- const f=RT3.figuras.find(r=>r.id==='figura_11'),p=f.panels.find(r=>r.nome.includes('FEAM'));
- h+='<section class="box">'+graficoPainel({...f,id:'feam_cobertura',titulo:'Prioridades com cópia de auto',panels:[{...p,rows:p.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])}]})+'</section>';
+ h+=graficoFeam();
  if(rs.length)h+='<section class="box"><h2>Empreendimentos prioritários</h2>'+rs.map(r=>'<div class="audit-line"><span><strong>'+E(r.nome)+'</strong><small>'+E(db.municipios[r.municipio])+'</small></span><span>'+E(r.autos||r.registro)+'</span></div>').join('')+'</section>';
  if(!S.m)h+='<details class="box"><summary>Cronograma da fiscalização</summary>'+x.cronofeam.map(r=>'<div class="audit-line"><span><strong>'+E(r.etapa)+' · '+E(r.local)+'</strong><small>'+E(r.registro)+'</small></span><span>'+E(r.periodo)+'</span></div>').join('')+'</details>';
  if(!S.m)h+='<details class="box"><summary>Consultar os '+x.total+' autos apresentados</summary>'+x.autos.map(r=>'<div class="audit-line"><span><strong>'+E(r.numero)+' · '+E(r.empresa)+'</strong><small>'+E(r.unidade)+' · '+E(r.regiao)+'</small></span><span>'+E(r.data)+'</span></div>').join('')+'</details>';
@@ -78,7 +88,7 @@ const fichaIndicador={
  A1_INV:['Inventários municipais','Parcela das etapas concluídas para elaborar o inventário de emissões do município.'],
  A2_INV_ANALISE:['Análise de inventários','Parcela dos inventários atualizados que passaram pela análise estadual.'],
  A3_MANUAL:['Manual de controle','Parcela das etapas concluídas para elaborar o manual de tecnologias de controle.'],
- A4_FISC:['Fiscalização de fontes fixas','Proporção de empreendimentos fiscalizados no universo e no período informados. A FEAM tem acompanhamento documental próprio.'],
+ A4_FISC:['Fiscalização de fontes fixas','Proporção de empreendimentos fiscalizados no universo e no período informados. A avaliação estadual da FEAM acompanha os resultados municipais desta ação.'],
  A5_INV_VEIC:['Inventários de tráfego','Parcela dos oito municípios com inventário veicular concluído. A meta anual acompanha as entregas de 2026.'],
  A6_CEN:['Cenários de mobilidade','Número de cenários de avaliação ambiental elaborados no período.'],
  A7_OP:['Operações de fiscalização','Número de operações de fiscalização de emissões veiculares realizadas no período.'],
@@ -118,22 +128,40 @@ function recorteAtual(){
 function composicaoAtual(titulo,values,unit,nota){
  return {id:'situacao_c'+S.c+(S.m?'_'+S.m:'')+(S.a?'_a'+S.a:''),titulo,tipo:'composicao',sub:recorteAtual(),cats:values.map(x=>x[0]),values:[values.map(x=>x[1])],panels:[S.c+'º ciclo'],unidade:unit,nota,fonte:'Fonte: PCEA-MG · registros do acompanhamento selecionado.'}
 }
+const indicadoresMunicipais=['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'];
+const indicadoresDasFiguras={figura_09:'A1_INV',figura_11:'A4_FISC',figura_12:'A6_CEN',figura_13:'A7_OP',figura_14:'A7_ETAPAS',figura_15:'A8_EDAMB',figura_17:'A10_EDA'};
+function paineisMunicipais(codigo,municipio=''){
+ const ids=municipio?[municipio]:names;
+ return [2,3].map(ciclo=>{
+  const porMunicipio=new Map(registrosIndicadores(ciclo).filter(r=>r.codigo===codigo&&db.municipios[r.municipio_id]).map(r=>[r.municipio_id,r]));
+  const rows=ids.map(id=>{
+   const r=porMunicipio.get(id);
+   const referencia=ciclo===3&&r?.ciclo_origem===2?'2º ciclo':ciclo===3&&codigo==='A4_FISC'&&r?.periodo?.includes('Acumulado')?'acum. até set.':'';
+   return {nome:db.municipios[id],v:r?.valor??null,n:r?.numerador,d:r?.denominador,estado:r?.qualificacao||'Sem resultado informado',referencia};
+  });
+  return {nome:ciclo===2?'2º ciclo · janeiro a junho de 2026':'3º ciclo · julho a setembro de 2026',rows};
+ });
+}
+function figurasDoRelatorio(){
+ return RT3.figuras.map(f=>{
+  const codigo=indicadoresDasFiguras[f.id];
+  if(!codigo)return f;
+  const panels=paineisMunicipais(codigo);
+  if(codigo==='A4_FISC')panels.push(painelFeamCobertura());
+  return {...f,sub:codigo==='A4_FISC'?'Apuração municipal e cobertura documental da FEAM':'Apuração municipal por ciclo',
+   abas:'Fichas de apuração dos responsáveis · 2º e 3º ciclos'+(codigo==='A4_FISC'?' · documentação da FEAM':''),
+   panels};
+ });
+}
 function dashboardIndicadores(rows){
- const codigos=['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'];
- const mun=rows.filter(r=>codigos.includes(r.codigo)&&r.municipio_id&&db.municipios[r.municipio_id]);
- const disponiveis=mun.filter(r=>typeof ('valor_periodo' in r?r.valor_periodo:r.valor)==='number'),prelim=disponiveis.filter(r=>/preliminar/i.test(r.qualificacao)).length;
- let h=mun.length?'<div class="ind-kpis">'+kpi(disponiveis.length+'/'+mun.length,'Resultados municipais informados no período')+kpi(prelim,'Resultados preliminares')+kpi(mun.length-disponiveis.length,'Sem valor informado no período')+'</div>':'';
- if(S.c!==3)return h;
- if(!S.ind)return h;
- if(!codigos.includes(S.ind)||!mun.length)return h;
- const anteriores=db.semestre.filter(r=>r.codigo===S.ind&&r.municipio_id&&db.municipios[r.municipio_id]&&allowed(r));
- const revisoes=(db.revisoes_semestre||[]).filter(r=>r.codigo===S.ind&&(!S.m||r.municipio_id===S.m));
- const panel=(nome,rs)=>({nome,rows:rs.map(r=>({nome:cityName(r),v:r.valor??null,estado:r.qualificacao||'',n:r.numerador,d:r.denominador}))});
- const panels=[panel('2º ciclo · janeiro a junho | publicado',anteriores)];
- if(revisoes.length)panels.push(panel('2º ciclo · retificações documentadas',revisoes.map(r=>({...r,numerador:r.n,denominador:r.d,qualificacao:'Retificação'}))));
- panels.push(panel('3º ciclo · resultados vigentes',mun.map(r=>({...r,qualificacao:r.codigo==='A4_FISC'&&r.municipio_id==='CONTAGEM'&&r.qualificacao!=='100% apurado'?'Acumulado até setembro':r.qualificacao}))));
- const f={id:'comparacao_'+S.ind+(S.m?'_'+S.m:''),tipo:'barras',titulo:mun[0].indicador,sub:S.m?cityName(mun[0]):'Comparação municipal',unidade:mun[0].unidade,panels,nota:''};
- return h+'<section class="box"><h2>Resultados por período</h2>'+graficoPainel(f)+'</section>'
+ const municipais=rows.filter(r=>indicadoresMunicipais.includes(r.codigo)&&db.municipios[r.municipio_id]);
+ const informados=municipais.filter(r=>typeof ('valor_periodo' in r?r.valor_periodo:r.valor)==='number');
+ const preliminares=informados.filter(r=>/preliminar/i.test(r.qualificacao)).length;
+ let h=municipais.length?'<div class="ind-kpis">'+kpi(informados.length+'/'+municipais.length,'Resultados municipais informados no período')+kpi(preliminares,'Resultados preliminares')+kpi(municipais.length-informados.length,'Sem valor informado no período')+'</div>':'';
+ if(S.c!==3||!indicadoresMunicipais.includes(S.ind)||!municipais.length)return h;
+ const {indicador,unidade}=municipais[0];
+ const f={id:'comparacao_'+S.ind+(S.m?'_'+S.m:''),tipo:'barras',titulo:indicador,sub:S.m?db.municipios[S.m]:'Apuração municipal por ciclo',unidade,panels:paineisMunicipais(S.ind,S.m)};
+ return h+'<section class="box"><h2>Resultados por ciclo</h2>'+graficoPainel(f)+'</section>';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-indicador]');if(b){S.ind=b.dataset.indicador;render();focusRegistro('data-indicador',S.ind)}});
 let comparacao='figura_05', comparacaoModo='Rosca';
@@ -148,7 +176,7 @@ function comparativo(){
  bind('graficoComparativo',id=>{comparacao=id;render()});
 }
 function galeria(){
- const figuras=RT3.figuras,at=figuras.findIndex(x=>x.id===rtSelecionada),f=figuras[at];
+ const figuras=figurasDoRelatorio(),at=figuras.findIndex(x=>x.id===rtSelecionada),f=figuras[at];
  const nome=x=>x.id.startsWith('figura')?'Figura '+Number(x.id.slice(7)):'Anexo '+x.id.slice(6);
  const titulo=x=>nome(x)+' · '+x.titulo+(x.id.startsWith('anexo')&&x.tipo==='prazos'?' · '+x.sub:'');
  const grupos=[['Figuras',figuras.filter(x=>x.id.startsWith('figura'))],['Anexos',figuras.filter(x=>x.id.startsWith('anexo'))]];
