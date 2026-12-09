@@ -18,8 +18,14 @@ const Graficos = (() => {
   const dot=(x,y,r,c)=>marks.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>');
   const txt=(x,y,s,size=16,weight=400,anchor='start',fill=tinta)=>marks.push('<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+fill+'">'+esc(s)+'</text>');
   function wrap(s,max){let lines=[],last='';for(const w of String(s||'').split(/\s+/)){if(last&&last.length+w.length>max){lines.push(last);last=''}last+=(last?' ':'')+w}if(last)lines.push(last);return lines}
-  const title=f.sub&&!(f.tipo==='composicao'&&f.panels.length===3)?f.titulo+' - '+f.sub:f.titulo;
-  let y=42;for(const s of wrap(title,64)){txt(44,y,s,27,700);y+=34}y+=19;
+  const title=f.sub?f.titulo+' · '+f.sub:f.titulo;
+  let y=40;
+  for(const s of wrap(f.titulo,66)){txt(46,y,s,27,700);y+=33}
+  if(f.sub){
+   y-=6;
+   for(const s of wrap(f.sub,92)){txt(46,y,s,17,400,'start',cinza);y+=23}
+  }
+  y+=14;
   function legendaCentral(entries,round=false){
    let row=[],width=0;
    function draw(){
@@ -106,17 +112,52 @@ const Graficos = (() => {
      txt(left+(r.v==null?0:Math.abs(r.v)*width/max)+8,y+2,statusText(r),group?14:15,r.v==null?400:700,'start',r.v==null?cinza:tinta);add(p.nome,r.nome,r.serie||'',group?r.bruto:r.v,f.unidade,r.n,r.d,r.estado,r.estacao);prev=r.nome;y+=h}
     axis(left,width,max,pc);y+=57}
   }else if(f.tipo==='linhas'){
-   const left=90,right=940,ends=[],top=y+12,height=305;for(let i=0;i<=4;i++){const yy=top+height-height*i/4;line(left,yy,right,yy);txt(left-13,yy+5,(i*25)+'%',14,400,'end')}
-   f.years.forEach((a,i)=>txt(left+(right-left)*i/4,top+height+27,a,15,400,'middle'));
-   f.rows.forEach((r,i)=>{let prior=null;r.vs.forEach((p,j)=>{add('Série anual',f.years[j],r.nome,p.v,'%',null,null,p.v==null?'Sem série':p.v<=0?'Sem meta positiva':'Meta positiva',p.estacao);
-    if(p.v==null||p.v<=0){prior=null;return}const x=left+(right-left)*j/4,yy=top+height-height*p.v/100;if(prior)line(prior[0],prior[1],x,yy,pal[i],3);dot(x,yy,5,pal[i]);prior=[x,yy];if(j===f.years.length-1)ends.push({yy,v:p.v,cor:pal[i]})})});
-   ends.sort((a,b)=>a.yy-b.yy);let last=top-20;
-   for(const e of ends){e.label=Math.max(e.yy,last+20);last=e.label}
-   let ceiling=top+height;
-   for(const e of ends.slice().reverse()){e.label=Math.min(e.label,ceiling);ceiling=e.label-20}
-   for(const e of ends){line(right+5,e.yy,right+20,e.label,e.cor);txt(right+25,e.label+5,fmt(e.v,true)+'%',14,700)}
-   y=top+height+65;
-   legendaCentral(f.rows.map((r,i)=>[r.nome,pal[i],r.vs]).filter(([,cor,vs])=>vs.some(p=>p.v>0)),true);
+   const left=92,right=1020,top=y+6,height=300,base=top+height;
+   const cores=['#0072A7','#AD4C18','#007E68','#86509B','#8A650D','#445568','#BD4779','#28552A'];
+   const tracos=['','13 5','3 5','13 4 3 4','7 4','17 5 3 5','2 5 8 5','11 4 2 4 2 4'];
+   const xAt=j=>left+(right-left)*j/Math.max(1,f.years.length-1);
+   const linha=(x1,y1,x2,y2,cor,traco)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+cor+'" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="'+traco+'"/>';
+   const pontos=[];
+   for(let i=0;i<=4;i++){
+    const yy=base-height*i/4;
+    line(left,yy,right,yy,i===0?'#8BA2AF':grade);
+    txt(left-15,yy+5,(i*25)+'%',15,400,'end',cinza);
+   }
+   f.years.forEach((ano,i)=>{
+    const x=xAt(i);
+    line(x,top,x,base,'#ECF1F3');
+    txt(x,base+27,ano,16,600,'middle',cinza);
+   });
+   const series=f.rows.map((r,i)=>{
+    const cor=cores[i%cores.length],traco=tracos[i%tracos.length];
+    let path='',continuo=false;
+    r.vs.forEach((p,j)=>{
+     add('Série anual',f.years[j],r.nome,p.v,'%',null,null,p.v==null?'Sem série':p.v<=0?'Sem meta positiva':'Meta positiva',p.estacao);
+     if(p.v==null||p.v<=0){continuo=false;return}
+     const x=xAt(j),yy=base-height*p.v/100;
+     path+=(continuo?' L ':' M ')+x+' '+yy;
+     continuo=true;
+     const detalhe=r.nome+' · '+f.years[j]+' · '+fmt(p.v,true)+'%';
+     pontos.push('<circle cx="'+x+'" cy="'+yy+'" r="4.8" fill="'+cor+'" stroke="white" stroke-width="1.6"><title>'+esc(detalhe)+'</title></circle>');
+    });
+    if(path)marks.push('<path d="'+path+'" fill="none" stroke="'+cor+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="'+traco+'"/>');
+    return {nome:r.nome,valor:r.vs.at(-1)?.v,cor,traco,visivel:!!path};
+   });
+   marks.push(...pontos);
+   y=base+69;
+   txt(48,y,'Municípios · valor em '+f.years.at(-1),18,700);
+   y+=16;
+   const visiveis=series.filter(s=>s.visivel);
+   visiveis.forEach((s,i)=>{
+    const x=48+(i%3)*331,yy=y+42*Math.floor(i/3);
+    rect(x,yy,319,36,'#F0F5F6');
+    marks.push(linha(x+10,yy+18,x+43,yy+18,s.cor,s.traco));
+    dot(x+26,yy+18,3.3,s.cor);
+    txt(x+52,yy+23,s.nome,15,600);
+    txt(x+309,yy+23,s.valor>0?fmt(s.valor,true)+'%':'—',15,700,'end');
+   });
+   y+=42*Math.ceil(visiveis.length/3);
+   if(visiveis.some(s=>!(s.valor>0))){txt(48,y+14,'— Sem meta positiva exibida no último ano',14,400,'start',cinza);y+=24}
   }
   if(f.atividades)for(const a of f.atividades)add(f.sub,a.nome,'Atividade',1,'atividade',1,f.atividades.length,a.estado,'');
   const H=y+10,svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(title)+'"><title>'+esc(title)+'</title><rect width="'+W+'" height="'+H+'" fill="white"/><g font-family="Arial, sans-serif">'+marks.join('')+'</g></svg>';

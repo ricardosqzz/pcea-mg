@@ -62,7 +62,13 @@ function painelFeam(){
 const nomesIndicadores={A1_INV:'Inventário: % de etapas concluídas',A2_INV_ANALISE:'Inventários: % analisados',A3_MANUAL:'Manual: % de etapas concluídas',A4_FISC:'Fiscalização: % de empreendimentos fiscalizados',A5_INV_VEIC:'Tráfego: % de inventários concluídos',A6_CEN:'Mobilidade: nº de cenários',A7_OP:'Fiscalização veicular: nº de operações',A7_ETAPAS:'Fiscalização veicular: % de implantação',A8_EDAMB:'Educação ambiental: nº de ações',A9_MP10:'MP10: evolução da meta de redução',A9_MP25:'MP2,5: evolução da meta de redução',A9_O3:'O3: evolução da meta de redução',A10_EDA:'Dispersão atmosférica: nº de servidores capacitados'};
 const nomeIndicador=id=>id.split('_')[0]+' '+nomesIndicadores[id];
 function navegacao(titulo,atributo,selecionado,opcoes){
- return '<nav class="picker-rail" aria-label="'+E(titulo)+'"><h2>'+E(titulo)+'</h2><div>'+opcoes.map(([id,nome])=>'<button type="button" data-'+atributo+'="'+E(id)+'" aria-pressed="'+(id===selecionado)+'">'+E(nome)+'</button>').join('')+'</div></nav>'
+ let anterior;
+ const itens=opcoes.map(([id,nome,grupo])=>{
+  const tituloGrupo=grupo&&grupo!==anterior?'<h3 class="picker-group">'+E(grupo)+'</h3>':'';
+  anterior=grupo;
+  return tituloGrupo+'<button type="button" data-'+atributo+'="'+E(id)+'" aria-pressed="'+(id===selecionado)+'">'+E(nome)+'</button>';
+ });
+ return '<nav class="picker-rail" aria-label="'+E(titulo)+'"><h2>'+E(titulo)+'</h2><div>'+itens.join('')+'</div></nav>'
 }
 function macroAgenda(){
  const rows=RT3.institucional.macro.filter(r=>(!S.a||!r.acao_id||r.acao_id===S.a)&&(!S.m||!r.municipio_id||r.municipio_id===S.m));
@@ -103,7 +109,8 @@ const exportaveis=new Map();
 function versaoPainel(){return 'v'+String(Math.max(Number(ext.versao_c3)||0,Number(RT3.versao.slice(1)))).padStart(2,'0')}
 function graficoPainel(f,modo=S.mode){
  exportaveis.set(f.id,[f,modo]);const g=Graficos.render(f,modo);
- return '<div class="rt-art" tabindex="0" aria-label="'+E(f.titulo)+'">'+g.svg+'</div><div class="export-tools" aria-label="Opções do gráfico"><button type="button" data-ampliar="'+E(f.id)+'">Ampliar gráfico</button>'+['png','svg','csv'].map(t=>'<button type="button" data-export="'+f.id+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div>'
+ const tabela=f.tipo==='linhas'?'<details class="chart-values"><summary>Ver valores por ano</summary><div class="table-wrap" tabindex="0"><table><caption>'+E(f.titulo)+'</caption><thead><tr><th scope="col">Município</th>'+f.years.map(ano=>'<th scope="col">'+E(ano)+'</th>').join('')+'</tr></thead><tbody>'+f.rows.map(r=>'<tr><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(p=>'<td>'+(p.v==null?'Sem série':p.v<=0?'Sem meta positiva':E(fmt(p.v))+'%')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>':'';
+ return '<p class="chart-scroll-hint">Deslize para percorrer o gráfico.</p><div class="rt-art" tabindex="0" role="region" aria-label="'+E(f.titulo)+'">'+g.svg+'</div><div class="export-tools"><button type="button" class="chart-expand" data-ampliar="'+E(f.id)+'">Ampliar gráfico</button><div class="chart-downloads" role="group" aria-label="Baixar gráfico">'+['png','svg','csv'].map(t=>'<button type="button" aria-label="Baixar '+t.toUpperCase()+'" data-export="'+E(f.id)+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div></div>'+tabela
 }
 function recorteAtual(){
  return (S.c+'º ciclo')+' · '+(db.municipios[S.m]||'Consolidado geral')+(S.a?' · Ação '+S.a:'')+(S.item?' · '+(rowsFor().find(r=>r.item_id===S.item)?.item||''):'')+(S.act?' · atividade selecionada':'')
@@ -141,11 +148,18 @@ function comparativo(){
  bind('graficoComparativo',id=>{comparacao=id;render()});
 }
 function galeria(){
- const f=RT3.figuras.find(x=>x.id===rtSelecionada),nome=x=>x.id.startsWith('figura')?'Figura '+Number(x.id.slice(7)):'Anexo '+x.id.slice(6);
- $('body').innerHTML='<div class="picker-layout">'+navegacao('Gráficos do relatório','figura',f.id,RT3.figuras.map(x=>[x.id,nome(x)+' · '+x.titulo+(x.tipo==='prazos'?' · '+x.sub:'')]))+'<section class="box"><div class="between"><h2>'+E(nome(f))+'</h2><button id="todosRT">Baixar os 28 gráficos (.zip)</button></div>'+(f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button data-rtmodo="'+m+'" aria-pressed="'+(rtModo===m)+'" class="'+(rtModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'')+graficoPainel(f,rtModo)+'<div id="erroExport" role="status"></div></section></div>';
- bind('figuraRT',k=>{rtSelecionada=k;render()});$('todosRT').onclick=async e=>{try{await Exportacao.lote(e.currentTarget)}catch(err){$('erroExport').textContent='Não foi possível gerar o pacote. '+err.message}}
+ const figuras=RT3.figuras,at=figuras.findIndex(x=>x.id===rtSelecionada),f=figuras[at];
+ const nome=x=>x.id.startsWith('figura')?'Figura '+Number(x.id.slice(7)):'Anexo '+x.id.slice(6);
+ const titulo=x=>nome(x)+' · '+x.titulo+(x.id.startsWith('anexo')&&x.tipo==='prazos'?' · '+x.sub:'');
+ const grupos=[['Figuras',figuras.filter(x=>x.id.startsWith('figura'))],['Anexos',figuras.filter(x=>x.id.startsWith('anexo'))]];
+ const opcoes=grupos.flatMap(([grupo,registros])=>registros.map(x=>[x.id,titulo(x),grupo]));
+ const select='<label class="gallery-select">Selecionar figura ou anexo<select id="figuraRT">'+grupos.map(([grupo,registros])=>'<optgroup label="'+E(grupo)+'">'+registros.map(x=>opt(x.id,titulo(x),f.id)).join('')+'</optgroup>').join('')+'</select></label>';
+ const passo=(x,dir,rotulo)=>'<button type="button" data-passo="'+dir+'"'+(x?' data-figura="'+E(x.id)+'"':' disabled')+'>'+rotulo+'</button>';
+ $('body').innerHTML='<div class="picker-layout gallery-layout">'+navegacao('Figuras e anexos','figura',f.id,opcoes)+'<section class="box gallery-content">'+select+'<div class="between"><h2>'+E(nome(f))+'</h2><button id="todosRT" type="button">Baixar todas (.zip)</button></div><nav class="gallery-step" aria-label="Sequência de figuras e anexos">'+passo(figuras[at-1],'anterior','‹ Anterior')+passo(figuras[at+1],'proximo','Próximo ›')+'</nav>'+(f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button type="button" data-rtmodo="'+m+'" aria-pressed="'+(rtModo===m)+'" class="'+(rtModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'')+graficoPainel(f,rtModo)+'<div id="erroExport" role="status"></div></section></div>';
+ bind('figuraRT',id=>{rtSelecionada=id;render();$('figuraRT').focus({preventScroll:true})});
+ $('todosRT').onclick=async e=>{try{await Exportacao.lote(e.currentTarget)}catch(err){$('erroExport').textContent='Não foi possível gerar o pacote. '+err.message}}
 }
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(b?.dataset.figura){rtSelecionada=b.dataset.figura;render();focusRegistro('data-figura',rtSelecionada);return}if(b?.dataset.comparativo){comparacao=b.dataset.comparativo;render();focusRegistro('data-comparativo',comparacao);return}if(b?.dataset.comparar){comparacaoModo=b.dataset.comparar;render();return}if(b?.dataset.rtmodo){rtModo=b.dataset.rtmodo;render();return}if(b?.dataset.ampliar){const par=exportaveis.get(b.dataset.ampliar);if(par){const arte=$('arte-ampliada');arte.innerHTML=Graficos.render(...par).svg;arte.scrollTop=0;arte.scrollLeft=0;$('grafico-ampliado').showModal()}return}if(!b?.dataset.export)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(b?.dataset.figura){const passo=b.dataset.passo;rtSelecionada=b.dataset.figura;render();if(passo){document.querySelector('[data-passo="'+passo+'"]:not(:disabled)')?.focus({preventScroll:true})}else focusRegistro('data-figura',rtSelecionada);return}if(b?.dataset.comparativo){comparacao=b.dataset.comparativo;render();focusRegistro('data-comparativo',comparacao);return}if(b?.dataset.comparar){comparacaoModo=b.dataset.comparar;render();return}if(b?.dataset.rtmodo){rtModo=b.dataset.rtmodo;render();return}if(b?.dataset.ampliar){const par=exportaveis.get(b.dataset.ampliar);if(par){const arte=$('arte-ampliada');arte.innerHTML=Graficos.render(...par).svg;arte.scrollTop=0;arte.scrollLeft=0;$('grafico-ampliado').showModal()}return}if(!b?.dataset.export)return;
  const pair=exportaveis.get(b.dataset.export);if(!pair)return;b.disabled=true;try{await Exportacao.individual(...pair,b.dataset.formato)}catch(err){alert('Não foi possível exportar o gráfico. '+err.message)}finally{b.disabled=false}
 });
 function cadastroAtividade(){
