@@ -52,24 +52,42 @@ function avaliacaoFeam(){
  const totais=S.m?'':kpi(x.total,'Autos com cópia')+kpi(x.grupos,'Empresas ou grupos distintos');
  return '<section class="box"><h2>Avaliação da FEAM · Ação 4</h2><p>Cobertura documental até 04/12/2026, incluindo fiscalizações posteriores ao trimestre.</p><div class="ind-kpis">'+cobertura+totais+'</div><p>A meta anual acompanha as fiscalizações pactuadas no cronograma. O percentual de cumprimento aguarda validação pela FEAM.</p></section>';
 }
-function painelFeamCobertura(){
- return RT3.institucional.coberturaFeam;
-}
 function quadroFiscalizacao(){
  const {formulaFiscalizacao,metasFiscalizacao}=RT3.institucional;
  const linhas=metasFiscalizacao.filter(r=>!S.m||r[0]===db.municipios[S.m]||r[0]==='FEAM');
  const cabecalho=['Responsável','Meta de 2026','Situação de 2026','Planejamento de 2027'];
  return '<section class="box"><h2>Metas anuais de fiscalização</h2><p>'+E(formulaFiscalizacao)+'</p><div class="table-wrap" tabindex="0"><table><thead><tr>'+cabecalho.map(t=>'<th scope="col">'+E(t)+'</th>').join('')+'</tr></thead><tbody>'+linhas.map(([nome,...campos])=>'<tr><th scope="row">'+E(nome)+'</th>'+campos.map(t=>'<td>'+E(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></section>';
 }
-function graficoFiscalizacao(){
- const figura=RT3.figuras.find(f=>f.id==='figura_11');
+let modoFiscalizacao='Barras';
+function alternarGraficoFiscalizacao(){
+ const botoes=['Barras','Rosca'].map(m=>'<button type="button" data-modo-fiscalizacao="'+m+'" aria-pressed="'+(modoFiscalizacao===m)+'" class="'+(modoFiscalizacao===m?'sel':'')+'">'+m+'</button>');
+ return '<div class="switch" role="group" aria-label="Formato do gráfico de fiscalização">'+botoes.join('')+'</div>';
+}
+function graficoFiscalizacao(figura=RT3.figuras.find(f=>f.id==='figura_11')){
  const paineis=S.c===2?figura.panels.slice(0,1):figura.panels;
  const panels=paineis.map(p=>({...p,rows:p.rows.filter(r=>!S.m||r.municipio===S.m)}));
- return '<section class="box">'+graficoPainel({...figura,id:'fiscalizacao_c'+S.c+(S.m?'_'+S.m:''),panels})+'</section>';
+ const id=figura.id+'_c'+S.c+(S.m?'_'+S.m:'');
+ return '<section class="box">'+alternarGraficoFiscalizacao()+graficoPainel({...figura,id,panels},modoFiscalizacao)+'</section>';
 }
 function graficoFeam(){
- const p=painelFeamCobertura();
- return '<section class="box">'+graficoPainel({id:'feam_cobertura',tipo:'barras',titulo:'Prioridades com cópia de auto',sub:'FEAM · cobertura documental até 04/12/2026',unidade:'%',panels:[{...p,nome:'',rows:p.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])}]})+'</section>';
+ return graficoFiscalizacao(RT3.institucional.coberturaFeam);
+}
+function listasFiscalizacao(municipio=''){
+ const dados=RT3.institucional.empreendimentosFiscalizacao;
+ const locais=municipio?[municipio]:names;
+ const cabecalho=['Empreendimento ou unidade','Prefeitura','FEAM','Evidência ou observação'];
+ const blocos=locais.map(id=>{
+  const {fonte,nota:contexto,alvos}=dados[id];
+  const linhas=alvos.map(([nome,...campos])=>'<tr><th scope="row">'+E(nome)+'</th>'+campos.map(c=>'<td>'+E(c||'—')+'</td>').join('')+'</tr>');
+  const tabela=linhas.length?'<div class="table-wrap" tabindex="0"><table><thead><tr>'+cabecalho.map(c=>'<th scope="col">'+E(c)+'</th>').join('')+'</tr></thead><tbody>'+linhas.join('')+'</tbody></table></div>':'';
+  return '<details class="box" '+(municipio?'open':'')+'><summary>'+E(db.municipios[id])+' · '+(alvos.length?alvos.length+' alvos':'lista pendente')+'</summary><p>'+E(fonte)+'</p><p>'+E(contexto)+'</p>'+tabela+'</details>';
+ });
+ return '<section class="box"><h2>Empreendimentos por município</h2>'+blocos.join('')+'</section>';
+}
+function tabelaOrgaosFiscalizacao(f){
+ const colunas=['Recorte','Município','Só prefeitura','Só FEAM','Ambos','Total de alvos'];
+ const linhas=f.panels.flatMap(p=>p.rows.filter(r=>r.d).map(r=>'<tr><td>'+E(p.nome)+'</td><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(n=>'<td>'+n+'</td>').join('')+'<td>'+r.n+'/'+r.d+'</td></tr>'));
+ return '<details class="chart-values"><summary>Ver apuração por órgão e recorte</summary><div class="table-wrap" tabindex="0"><table><thead><tr>'+colunas.map(c=>'<th scope="col">'+E(c)+'</th>').join('')+'</tr></thead><tbody>'+linhas.join('')+'</tbody></table></div></details>';
 }
 function painelFeam(){
  const x=RT3.institucional,rs=x.prioridades.filter(r=>!S.m||r.municipio===S.m);
@@ -140,7 +158,7 @@ function tabelaCobertura(f){
 }
 function graficoPainel(f,modo=S.mode){
  exportaveis.set(f.id,[f,modo]);const g=Graficos.render(f,modo);
- const tabela=f.tipo==='cobertura'?tabelaCobertura(f):f.tipo==='linhas'?'<details class="chart-values"><summary>Ver valores por ano</summary><div class="table-wrap" tabindex="0"><table><caption>'+E(f.titulo)+'</caption><thead><tr><th scope="col">Município</th>'+f.years.map(ano=>'<th scope="col">'+E(ano)+'</th>').join('')+'</tr></thead><tbody>'+f.rows.map(r=>'<tr><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(p=>'<td>'+(p.v==null?'Sem série':p.v<=0?'Sem meta positiva':E(fmt(p.v))+'%')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>':'';
+ const tabela=f.tipo==='fiscalizacao'&&f.cats.length?tabelaOrgaosFiscalizacao(f):f.tipo==='cobertura'?tabelaCobertura(f):f.tipo==='linhas'?'<details class="chart-values"><summary>Ver valores por ano</summary><div class="table-wrap" tabindex="0"><table><caption>'+E(f.titulo)+'</caption><thead><tr><th scope="col">Município</th>'+f.years.map(ano=>'<th scope="col">'+E(ano)+'</th>').join('')+'</tr></thead><tbody>'+f.rows.map(r=>'<tr><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(p=>'<td>'+(p.v==null?'Sem série':p.v<=0?'Sem meta positiva':E(fmt(p.v))+'%')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>':'';
  return '<p class="chart-scroll-hint">Deslize para percorrer o gráfico.</p><div class="rt-art" tabindex="0" role="region" aria-label="'+E(f.titulo)+'">'+g.svg+'</div><div class="export-tools"><button type="button" class="chart-expand" data-ampliar="'+E(f.id)+'">Ampliar gráfico</button><div class="chart-downloads" role="group" aria-label="Baixar gráfico">'+['png','svg','csv'].map(t=>'<button type="button" aria-label="Baixar '+t.toUpperCase()+'" data-export="'+E(f.id)+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div></div>'+(['figura_01','figura_03','figura_04','figura_10'].includes(f.id)?note(f.nota):'')+tabela
 }
 function recorteAtual(){
@@ -221,7 +239,7 @@ function dashboardIndicadores(rows){
  const municipais=rows.filter(r=>indicadoresMunicipais.includes(r.codigo)&&db.municipios[r.municipio_id]);
  const informados=municipais.filter(r=>typeof ('valor_periodo' in r?r.valor_periodo:r.valor)==='number');
  let h=municipais.length?'<div class="ind-kpis">'+kpi(informados.length+'/'+municipais.length,'Resultados municipais informados no período')+kpi(municipais.length-informados.length,'Sem valor informado no período')+'</div>':'';
- if(S.ind==='A4_FISC'&&[2,3].includes(S.c))return h+graficoFiscalizacao()+(S.c===3?quadroFiscalizacao():'');
+ if(S.ind==='A4_FISC'&&[2,3].includes(S.c))return h+graficoFiscalizacao()+(S.c===3?quadroFiscalizacao()+listasFiscalizacao(S.m):'');
  if(S.c!==3||!indicadoresMunicipais.includes(S.ind)||!municipais.length)return h;
  const {indicador,unidade}=municipais[0];
  const f={id:'comparacao_'+S.ind+(S.m?'_'+S.m:''),tipo:'barras',titulo:indicador,sub:S.m?db.municipios[S.m]:'Apuração municipal por ciclo',unidade,panels:paineisMunicipais(S.ind,S.m)};
@@ -247,11 +265,11 @@ function galeria(){
  const opcoes=grupos.flatMap(([grupo,registros])=>registros.map(x=>[x.id,titulo(x),grupo]));
  const select='<label class="gallery-select">Selecionar figura ou anexo<select id="figuraRT">'+grupos.map(([grupo,registros])=>'<optgroup label="'+E(grupo)+'">'+registros.map(x=>opt(x.id,titulo(x),f.id)).join('')+'</optgroup>').join('')+'</select></label>';
  const passo=(x,dir,rotulo)=>'<button type="button" data-passo="'+dir+'"'+(x?' data-figura="'+E(x.id)+'"':' disabled')+'>'+rotulo+'</button>';
- $('body').innerHTML='<div class="picker-layout gallery-layout">'+navegacao('Figuras e anexos','figura',f.id,opcoes)+'<section class="box gallery-content">'+select+'<div class="between"><h2>'+E(nome(f))+'</h2><button id="todosRT" type="button">Baixar todas (.zip)</button></div><nav class="gallery-step" aria-label="Sequência de figuras e anexos">'+passo(figuras[at-1],'anterior','‹ Anterior')+passo(figuras[at+1],'proximo','Próximo ›')+'</nav>'+(f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button type="button" data-rtmodo="'+m+'" aria-pressed="'+(rtModo===m)+'" class="'+(rtModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'')+graficoPainel(f,rtModo)+'<div id="erroExport" role="status"></div></section></div>';
+ $('body').innerHTML='<div class="picker-layout gallery-layout">'+navegacao('Figuras e anexos','figura',f.id,opcoes)+'<section class="box gallery-content">'+select+'<div class="between"><h2>'+E(nome(f))+'</h2><button id="todosRT" type="button">Baixar todas (.zip)</button></div><nav class="gallery-step" aria-label="Sequência de figuras e anexos">'+passo(figuras[at-1],'anterior','‹ Anterior')+passo(figuras[at+1],'proximo','Próximo ›')+'</nav>'+(f.tipo==='fiscalizacao'?alternarGraficoFiscalizacao():f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button type="button" data-rtmodo="'+m+'" aria-pressed="'+(rtModo===m)+'" class="'+(rtModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'')+graficoPainel(f,f.tipo==='fiscalizacao'?modoFiscalizacao:rtModo)+(f.tipo==='fiscalizacao'?listasFiscalizacao():'')+'<div id="erroExport" role="status"></div></section></div>';
  bind('figuraRT',id=>{rtSelecionada=id;render();$('figuraRT').focus({preventScroll:true})});
  $('todosRT').onclick=async e=>{try{await Exportacao.lote(e.currentTarget)}catch(err){$('erroExport').textContent='Não foi possível gerar o pacote. '+err.message}}
 }
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(b?.dataset.figura){const passo=b.dataset.passo;rtSelecionada=b.dataset.figura;render();if(passo){document.querySelector('[data-passo="'+passo+'"]:not(:disabled)')?.focus({preventScroll:true})}else focusRegistro('data-figura',rtSelecionada);return}if(b?.dataset.comparativo){comparacao=b.dataset.comparativo;render();focusRegistro('data-comparativo',comparacao);return}if(b?.dataset.comparar){comparacaoModo=b.dataset.comparar;render();return}if(b?.dataset.rtmodo){rtModo=b.dataset.rtmodo;render();return}if(b?.dataset.ampliar){const par=exportaveis.get(b.dataset.ampliar);if(par){const arte=$('arte-ampliada');arte.innerHTML=Graficos.render(...par).svg;arte.scrollTop=0;arte.scrollLeft=0;$('grafico-ampliado').showModal()}return}if(!b?.dataset.export)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(b?.dataset.figura){const passo=b.dataset.passo;rtSelecionada=b.dataset.figura;render();if(passo){document.querySelector('[data-passo="'+passo+'"]:not(:disabled)')?.focus({preventScroll:true})}else focusRegistro('data-figura',rtSelecionada);return}if(b?.dataset.comparativo){comparacao=b.dataset.comparativo;render();focusRegistro('data-comparativo',comparacao);return}if(b?.dataset.comparar){comparacaoModo=b.dataset.comparar;render();return}if(b?.dataset.rtmodo){rtModo=b.dataset.rtmodo;render();return}if(b?.dataset.modoFiscalizacao){modoFiscalizacao=b.dataset.modoFiscalizacao;render();focusRegistro('data-modo-fiscalizacao',modoFiscalizacao);return}if(b?.dataset.ampliar){const par=exportaveis.get(b.dataset.ampliar);if(par){const arte=$('arte-ampliada');arte.innerHTML=Graficos.render(...par).svg;arte.scrollTop=0;arte.scrollLeft=0;$('grafico-ampliado').showModal()}return}if(!b?.dataset.export)return;
  const pair=exportaveis.get(b.dataset.export);if(!pair)return;b.disabled=true;try{await Exportacao.individual(...pair,b.dataset.formato)}catch(err){alert('Não foi possível exportar o gráfico. '+err.message)}finally{b.disabled=false}
 });
 function cadastroAtividade(){
