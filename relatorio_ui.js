@@ -53,7 +53,19 @@ function avaliacaoFeam(){
  return '<section class="box"><h2>Avaliação da FEAM · Ação 4</h2><p>Cobertura documental até 04/12/2026, incluindo fiscalizações posteriores ao trimestre.</p><div class="ind-kpis">'+cobertura+totais+'</div><p>A meta anual acompanha as fiscalizações pactuadas no cronograma. O percentual de cumprimento aguarda validação pela FEAM.</p></section>';
 }
 function painelFeamCobertura(){
- return RT3.figuras.find(f=>f.id==='figura_11').panels.find(p=>p.nome.includes('FEAM'));
+ return RT3.institucional.coberturaFeam;
+}
+function quadroFiscalizacao(){
+ const {formulaFiscalizacao,metasFiscalizacao}=RT3.institucional;
+ const linhas=metasFiscalizacao.filter(r=>!S.m||r[0]===db.municipios[S.m]||r[0]==='FEAM');
+ const cabecalho=['Responsável','Meta de 2026','Situação de 2026','Planejamento de 2027'];
+ return '<section class="box"><h2>Metas anuais de fiscalização</h2><p>'+E(formulaFiscalizacao)+'</p><div class="table-wrap" tabindex="0"><table><thead><tr>'+cabecalho.map(t=>'<th scope="col">'+E(t)+'</th>').join('')+'</tr></thead><tbody>'+linhas.map(([nome,...campos])=>'<tr><th scope="row">'+E(nome)+'</th>'+campos.map(t=>'<td>'+E(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></section>';
+}
+function graficoFiscalizacao(){
+ const figura=RT3.figuras.find(f=>f.id==='figura_11');
+ const paineis=S.c===2?figura.panels.slice(0,1):figura.panels;
+ const panels=paineis.map(p=>({...p,rows:p.rows.filter(r=>!S.m||r.municipio===S.m)}));
+ return '<section class="box">'+graficoPainel({...figura,id:'fiscalizacao_c'+S.c+(S.m?'_'+S.m:''),panels})+'</section>';
 }
 function graficoFeam(){
  const p=painelFeamCobertura();
@@ -138,7 +150,7 @@ function composicaoAtual(titulo,values,unit,nota){
  return {id:'situacao_c'+S.c+(S.m?'_'+S.m:'')+(S.a?'_a'+S.a:''),titulo,tipo:'composicao',sub:recorteAtual(),cats:values.map(x=>x[0]),values:[values.map(x=>x[1])],panels:[S.c+'º ciclo'],unidade:unit,nota,fonte:'Fonte: PCEA-MG · registros do acompanhamento selecionado.'}
 }
 const indicadoresMunicipais=['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'];
-const indicadoresDasFiguras={figura_09:'A1_INV',figura_11:'A4_FISC',figura_12:'A6_CEN',figura_13:'A7_OP',figura_14:'A7_ETAPAS',figura_15:'A8_EDAMB',figura_17:'A10_EDA'};
+const indicadoresDasFiguras={figura_09:'A1_INV',figura_12:'A6_CEN',figura_13:'A7_OP',figura_14:'A7_ETAPAS',figura_15:'A8_EDAMB',figura_17:'A10_EDA'};
 function paineisMunicipais(codigo,municipio=''){
  const ids=municipio?[municipio]:names;
  return [2,3].map(ciclo=>{
@@ -201,10 +213,7 @@ function figurasDoRelatorio(){
   const codigo=indicadoresDasFiguras[f.id];
   if(!codigo)return f;
   const panels=paineisMunicipais(codigo);
-  if(codigo==='A4_FISC')panels.push(painelFeamCobertura());
-  return {...f,sub:codigo==='A4_FISC'?'Apuração municipal e cobertura documental da FEAM':'Apuração municipal por ciclo',
-   abas:'Fichas de apuração dos responsáveis · 2º e 3º ciclos'+(codigo==='A4_FISC'?' · documentação da FEAM':''),
-   panels};
+  return {...f,sub:'Apuração municipal por ciclo',abas:'Fichas de apuração dos responsáveis · 2º e 3º ciclos',panels};
  });
 }
 function situacaoNoGrafico(estado){return /preliminar/i.test(estado)?'Apurado':estado}
@@ -212,6 +221,7 @@ function dashboardIndicadores(rows){
  const municipais=rows.filter(r=>indicadoresMunicipais.includes(r.codigo)&&db.municipios[r.municipio_id]);
  const informados=municipais.filter(r=>typeof ('valor_periodo' in r?r.valor_periodo:r.valor)==='number');
  let h=municipais.length?'<div class="ind-kpis">'+kpi(informados.length+'/'+municipais.length,'Resultados municipais informados no período')+kpi(municipais.length-informados.length,'Sem valor informado no período')+'</div>':'';
+ if(S.ind==='A4_FISC'&&[2,3].includes(S.c))return h+graficoFiscalizacao()+(S.c===3?quadroFiscalizacao():'');
  if(S.c!==3||!indicadoresMunicipais.includes(S.ind)||!municipais.length)return h;
  const {indicador,unidade}=municipais[0];
  const f={id:'comparacao_'+S.ind+(S.m?'_'+S.m:''),tipo:'barras',titulo:indicador,sub:S.m?db.municipios[S.m]:'Apuração municipal por ciclo',unidade,panels:paineisMunicipais(S.ind,S.m)};
