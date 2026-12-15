@@ -99,6 +99,9 @@ const fichaIndicador={
  A9_O3:['Qualidade do ar · O3','Necessidade de redução de ozônio na estação de referência municipal. A série é anual.'],
  A10_EDA:['Capacitação em EDA','Número de servidores com capacitação concluída para análise de estudos de dispersão atmosférica.']
 };
+const painelElaboracaoManual=RT3.figuras.find(f=>f.id==='figura_10').panels.find(p=>p.codigo==='A3_MANUAL');
+const entregaAtualManual=painelElaboracaoManual.rows.at(-1);
+const legendaEntregaManual=entregaAtualManual.n+' de '+entregaAtualManual.d+' capítulos · '+entregaAtualManual.nome.toLowerCase();
 function cartoesIndicadores(codes,raw){
  let h='';
  for(const nivel of [...new Set(codes.map(c=>c.nivel_apuracao))]){
@@ -107,10 +110,11 @@ function cartoesIndicadores(codes,raw){
   for(const c of grupo){
    const id=c.codigo_indicador,rs=raw.filter(r=>r.codigo===id&&(nivel!=='Municipal'||db.municipios[r.municipio_id])),nums=rs.filter(r=>typeof r.valor==='number');
    const referencia=rs.some(r=>/referência anterior|sem nova apuração/i.test(r.qualificacao));
+   const manualAtual=S.c===3&&id==='A3_MANUAL'&&nums.length===1;
    const completo=rs.length===1&&rs[0].qualificacao==='100% apurado';
-   const valor=completo?'100% apurado':rs.length===1&&nums.length?fmt(nums[0].valor)+' '+(nums[0].unidade||''):rs.length?nums.length+'/'+rs.length:'Sem ficha';
+   const valor=manualAtual?fmt(entregaAtualManual.v)+'%':completo?'100% apurado':rs.length===1&&nums.length?fmt(nums[0].valor)+' '+(nums[0].unidade||''):rs.length?nums.length+'/'+rs.length:'Sem ficha';
    const periodo=referencia?'Sem nova apuração':rs.length===1&&rs[0].qualificacao?situacaoNoGrafico(rs[0].qualificacao):'Fichas com valor';
-   h+='<button class="ind-card" data-indicador="'+E(id)+'"><small>'+E(c.acao)+'</small><strong>'+E(nomeIndicador(id))+'</strong><b>'+E(valor)+'</b><span>'+E(completo?'':rs.length?periodo:'Sem apuração neste recorte')+'</span></button>'
+   h+='<button class="ind-card" data-indicador="'+E(id)+'"><small>'+E(c.acao)+'</small><strong>'+E(nomeIndicador(id))+'</strong><b>'+E(valor)+'</b><span>'+E(manualAtual?legendaEntregaManual:completo?'':rs.length?periodo:'Sem apuração neste recorte')+'</span></button>'
   }h+='</div></section>'
  }return h
 }
