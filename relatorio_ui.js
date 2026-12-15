@@ -69,7 +69,7 @@ function painelFeam(){
  if(!S.m)h+='<details class="box"><summary>Consultar os '+x.total+' autos apresentados</summary>'+x.autos.map(r=>'<div class="audit-line"><span><strong>'+E(r.numero)+' · '+E(r.empresa)+'</strong><small>'+E(r.unidade)+' · '+E(r.regiao)+'</small></span><span>'+E(r.data)+'</span></div>').join('')+'</details>';
  $('body').innerHTML=h
 }
-const nomesIndicadores={A1_INV:'Inventário: % de etapas concluídas',A2_INV_ANALISE:'Inventários: % analisados',A3_MANUAL:'Manual: % de etapas concluídas',A4_FISC:'Fiscalização: % de empreendimentos fiscalizados',A5_INV_VEIC:'Tráfego: % de inventários concluídos',A6_CEN:'Mobilidade: nº de cenários',A7_OP:'Fiscalização veicular: nº de operações',A7_ETAPAS:'Fiscalização veicular: % de implantação',A8_EDAMB:'Educação ambiental: nº de ações',A9_MP10:'MP10: evolução da meta de redução',A9_MP25:'MP2,5: evolução da meta de redução',A9_O3:'O3: evolução da meta de redução',A10_EDA:'Dispersão atmosférica: nº de servidores capacitados'};
+const nomesIndicadores={A1_INV:'Inventário: % de etapas concluídas',A2_INV_ANALISE:'Inventários: % analisados',A3_MANUAL:'Manual: % de elaboração',A4_FISC:'Fiscalização: % de empreendimentos fiscalizados',A5_INV_VEIC:'Tráfego: % de inventários concluídos',A6_CEN:'Mobilidade: nº de cenários',A7_OP:'Fiscalização veicular: nº de operações',A7_ETAPAS:'Fiscalização veicular: % de implantação',A8_EDAMB:'Educação ambiental: nº de ações',A9_MP10:'MP10: evolução da meta de redução',A9_MP25:'MP2,5: evolução da meta de redução',A9_O3:'O3: evolução da meta de redução',A10_EDA:'Dispersão atmosférica: nº de servidores capacitados'};
 const nomeIndicador=id=>id.split('_')[0]+' '+nomesIndicadores[id];
 function navegacao(titulo,atributo,selecionado,opcoes){
  let anterior;
@@ -87,7 +87,7 @@ function macroAgenda(){
 const fichaIndicador={
  A1_INV:['Inventários municipais','Parcela das etapas concluídas para elaborar o inventário de emissões do município.'],
  A2_INV_ANALISE:['Análise de inventários','Parcela dos inventários atualizados que passaram pela análise estadual.'],
- A3_MANUAL:['Manual de controle','Parcela das etapas concluídas para elaborar o manual de tecnologias de controle.'],
+ A3_MANUAL:['Manual de controle','Avanço na elaboração do manual de tecnologias de controle. O terceiro ciclo considera os capítulos elaborados.'],
  A4_FISC:['Fiscalização de fontes fixas','Proporção de empreendimentos fiscalizados no universo e no período informados. A avaliação estadual da FEAM acompanha os resultados municipais desta ação.'],
  A5_INV_VEIC:['Inventários de tráfego','Parcela dos oito municípios com inventário veicular concluído. A meta anual acompanha as entregas de 2026.'],
  A6_CEN:['Cenários de mobilidade','Número de cenários de avaliação ambiental elaborados no período.'],
@@ -152,7 +152,7 @@ const rotulosCobertura={
  A7_OP:'A7 Operações',A7_ETAPAS:'A7 Implantação',A8_EDAMB:'A8 Educação',
  A9_MP10:'A9 MP10',A9_MP25:'A9 MP2,5',A9_O3:'A9 O3',A10_EDA:'A10 Capacitação'
 };
-const situacoesCobertura=['Com apuração no 3º ciclo','Sem nova apuração','Sem resultado'];
+const situacoesCobertura=['Com apuração no 3º ciclo','Sem nova apuração','Pendente de resultado'];
 function resultadoCobertura(ator,atual,anterior){
  const aplicavel=!plain(atual?.qualificacao).startsWith('nao aplicavel');
  const ultimo=aplicavel?(Number.isFinite(atual?.valor)?atual:Number.isFinite(anterior?.valor)?anterior:null):null;

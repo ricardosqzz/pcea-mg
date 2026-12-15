@@ -53,7 +53,7 @@ const respostasDoCiclo={
  CONGONHAS:'Ofício PMC/SEMAM/DFMA nº 142/2026 e documentos complementares de 28/10/2026',
  SJL:'Ficha de apuração de São José da Lapa e resposta de 21/10/2026'
 };
-const textoManual='A SEMAD registrou os capítulos 1 a 4 como concluídos no cronograma. A equipe técnica apresentou os capítulos 1 e 2 na primeira minuta e os capítulos 3 a 5 no documento de 31/07/2026. A etapa que reúne os capítulos 5 e 6 segue em andamento. O último percentual validado do indicador é 25%, referente ao segundo ciclo.';
+const textoManual='Até 30/09/2026, as minutas documentavam a elaboração dos capítulos 1 a 5 do manual (5 de 14). Os capítulos 6 a 9 foram entregues em 31/10 e os capítulos 10 a 14, em 30/11, totalizando os 14 capítulos elaborados. A apuração considera a elaboração do conteúdo.';
 function contextoDocumental(r){
  if(S.c!==3||Number(r.ciclo||3)!==3)return '';
  let html='';
@@ -274,7 +274,7 @@ function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a
  if(!temResultado)h+=situacao();
  h+='</div></div>';
  if(temResultado)h+=situacao();
- if(S.ind==='A5_INV_VEIC'&&[2,3].includes(S.c))h+=note('Corte semestral validado · 2 de 8 municípios no acumulado e 1 de 3 inventários previstos para 2026.');
+ if(S.ind==='A5_INV_VEIC'&&[2,3].includes(S.c))h+=note('Belo Horizonte e Contagem somam 2 de 8 municípios com inventário concluído. Contagem é a entrega confirmada entre os 3 inventários previstos para 2026.'+(S.c===3?' Em Ipatinga, a elaboração do inventário está em andamento.':''));
  if(S.ind&&!(S.c===3&&['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'].includes(S.ind))){for(const un of new Set(rows.map(r=>r.unidade))){const rr=rows.filter(r=>r.unidade===un);const f={id:'indicador_'+S.ind+'_'+String(un||'').replace(/[^a-z0-9]/gi,'')+'_c'+S.c,tipo:'barras',titulo:rr[0].indicador,sub:recorteAtual(),unidade:un||'unidades',panels:[{nome:'',rows:rr.map(r=>({nome:cityName(r),v:r.valor,n:r.numerador,d:r.denominador,estado:r.qualificacao,mantido:r.qualificacao==='Sem nova apuração'||!!r.ciclo_origem&&r.ciclo_origem<S.c}))}],nota:'A situação documental acompanha cada resultado.',fonte:'Fonte: fichas de indicadores do PCEA-MG.'};h+='<section class="box"><h2>Valores informados</h2>'+graficoPainel(f)+'</section>'}}
  h+='<details class="box ind-detalhes" '+(S.ind?'open':'')+'><summary>Fichas de apuração ('+rows.length+')</summary><div class="list">'+(rows.map(r=>'<div class="record"><div class="between"><b>'+E(cityName(r))+' · '+E(nomeIndicador(r.codigo))+'</b>'+doc(r,r.indicador)+'</div><p>'+E(r.indicador)+'</p>'+details([['Resultado',r.qualificacao==='100% apurado'?'100% apurado':r.valor==null||r.valor===''?'Sem resultado numérico':fmt(r.valor)+' '+(r.unidade||'')],['Situação da apuração',r.qualificacao==='100% apurado'?null:r.qualificacao],['Período',r.periodo]])+'</div>').join('')||empty('Sem resultado registrado para o período e o recorte selecionados.'))+'</div></details>';$('body').innerHTML=h
 }
