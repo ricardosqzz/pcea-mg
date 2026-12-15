@@ -133,9 +133,9 @@ const Graficos = (() => {
    const totais=f.cats.map((_,i)=>sum(f.rows.map(r=>r.vs[i])));
    const aplicaveis=sum(totais);
    const resumo=(aplicaveis-totais[totais.length-1])+'/'+aplicaveis+' com valor';
-   const rows=[...f.rows,{nome:'Total de registros aplicáveis',vs:totais,resumo}];
+   const rows=[{nome:'Total de registros aplicáveis',vs:totais,resumo},...f.rows];
    for(const [index,r] of rows.entries()){
-    const total=index===f.rows.length;
+    const total=index===0;
     if(total||index%2===0)rect(44,y-15,994,31,total?'#E4EDF3':'#F4F7F8');
     txt(51,y+6,r.nome,15,total?700:650);
     const n=sum(r.vs);
@@ -149,7 +149,10 @@ const Graficos = (() => {
      }
      add(total?'Total':'Cobertura',r.nome,f.cats[i],v,'combinações',v,n,'','');
     }
-    txt(1034,y+6,r.resumo,15,total?700:650,'end');
+    if(total){
+     txt(1034,y-2,r.resumo,14,700,'end');
+     txt(1034,y+12,totais[totais.length-1]+' pendentes',14,700,'end');
+    }else txt(1034,y+6,r.resumo,15,650,'end');
     for(const item of r.resultados||[])add('Último resultado · '+(item.periodo||'sem período'),r.nome,item.ator,item.valor,item.unidade,item.numerador,item.denominador,item.estado,'');
     y+=34;
    }
