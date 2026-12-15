@@ -157,6 +157,37 @@ const Graficos = (() => {
     y+=34;
    }
    if(f.nota){y+=10;for(const s of wrap(f.nota,114)){txt(49,y,s,15,400,'start',cinza);y+=21}}
+  }else if(f.tipo==='fiscalizacao'){
+   const cores=[azul,'#288165','#76538E'];
+   legendaCentral(f.cats.map((c,i)=>[c,cores[i]]));
+   const left=240,passo=Math.min(275,(1038-left)/f.panels.length),largura=passo-21;
+   f.panels.forEach((p,j)=>txt(left+passo*j,y+7,p.nome,16,700));
+   y+=38;
+   for(const [i,ref] of f.panels[0].rows.entries()){
+    if(i%2===0)rect(43,y-23,995,53,'#F1F5F6');
+    const rotulo=wrap(ref.nome,25);
+    rotulo.forEach((s,k)=>txt(53,y+8+(k-(rotulo.length-1)/2)*17,s,16,650));
+    for(const [j,p] of f.panels.entries()){
+     const r=p.rows[i],xx=left+passo*j;
+     if(!r.d){txt(xx,y+8,r.estado,15,400,'start',cinza);continue}
+     const valor=100*r.n/r.d;
+     txt(xx,y-2,r.n+'/'+r.d+' · '+fmt(valor)+'%',16,700);
+     rect(xx,y+5,largura,17,'#DDE8EB','Alvos sem comprovação: '+(r.d-r.n));
+     let x=xx;
+     r.vs.forEach((n,k)=>{
+      const w=largura*n/r.d;
+      if(n){
+       rect(x,y+5,w,17,cores[k],f.cats[k]+' · '+n+' '+(n===1?'alvo':'alvos'));
+       if(r.vs.filter(v=>v>0).length>1&&w>=16)txt(x+w/2,y+18,n,12,700,'middle',tintaRotulo(cores[k]));
+      }
+      add(p.nome,r.nome,f.cats[k],n,'empreendimentos',n,r.d,r.estado,'');
+      x+=w;
+     });
+     add(p.nome,r.nome,'Total único',valor,'%',r.n,r.d,r.estado,'');
+    }
+    y+=55;
+   }
+   if(f.nota){y+=8;for(const s of wrap(f.nota,115)){txt(49,y,s,15,400,'start',cinza);y+=21}}
   }else if(f.tipo==='barras'||f.tipo==='poluentes'){
    const group=f.tipo==='poluentes';if(group)legend(f.cats);
    const panels=group?[{nome:'',rows:f.rows.flatMap(r=>r.vs.map((p,i)=>({nome:r.nome,serie:f.cats[i],v:p.v>0?p.v:null,bruto:p.v,estado:p.v==null?'Sem série':p.v<=0?'Sem meta positiva':'',estacao:p.estacao,cor:color(f.cats[i],i)})))}]:f.panels;
