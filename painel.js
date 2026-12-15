@@ -262,10 +262,16 @@ function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a
   $('body').innerHTML=h;return
  }
  const c=codes.find(c=>c.codigo_indicador===S.ind),ficha=fichaIndicador[S.ind];
+ const manualAtual=S.c===3&&S.ind==='A3_MANUAL'&&rows.length>0;
  h+='<section class="box ind-intro"><button class="route-back" data-indicador="">‹ Todos os indicadores</button><small>'+E(c?.acao)+' · '+E(S.ind==='A4_FISC'?'Municipal e estadual':c?.nivel_apuracao)+'</small><h2>'+E(nomeIndicador(S.ind))+'</h2><p>'+E(ficha?.[1]||c?.indicador)+'</p></section>';
  const graficosAnteriores=exportaveis.size;
  h+=dashboardIndicadores(rows);
  let temResultado=exportaveis.size>graficosAnteriores;
+ if(manualAtual){
+  const grafico={id:'indicador_A3_MANUAL_evolucao_c3',tipo:'barras',titulo:'Capítulos do manual elaborados',sub:'Resultados acumulados por data',unidade:'%',panels:[{nome:'',rows:painelElaboracaoManual.rows}]};
+  h+='<section class="box"><h2>Último resultado disponível</h2><div class="ind-kpis">'+kpi(fmt(entregaAtualManual.v)+'%',legendaEntregaManual)+'</div>'+graficoPainel(grafico)+'</section>';
+  temResultado=true;
+ }
  if(S.c===3&&S.ind.startsWith('A9_')){
   const f=RT3.figuras.find(f=>f.id===({A9_MP10:'anexo_IX',A9_MP25:'anexo_X',A9_O3:'anexo_XI'})[S.ind]);
   if(f){h+='<section class="box">'+graficoPainel({...f,rows:f.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])})+'</section>';temResultado=true}
@@ -275,8 +281,8 @@ function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a
  h+='</div></div>';
  if(temResultado)h+=situacao();
  if(S.ind==='A5_INV_VEIC'&&[2,3].includes(S.c))h+=note('Belo Horizonte e Contagem somam 2 de 8 municípios com inventário concluído. Contagem é a entrega confirmada entre os 3 inventários previstos para 2026.'+(S.c===3?' Em Ipatinga, a elaboração do inventário está em andamento.':''));
- if(S.ind&&!(S.c===3&&['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'].includes(S.ind))){for(const un of new Set(rows.map(r=>r.unidade))){const rr=rows.filter(r=>r.unidade===un);const f={id:'indicador_'+S.ind+'_'+String(un||'').replace(/[^a-z0-9]/gi,'')+'_c'+S.c,tipo:'barras',titulo:rr[0].indicador,sub:recorteAtual(),unidade:un||'unidades',panels:[{nome:'',rows:rr.map(r=>({nome:cityName(r),v:r.valor,n:r.numerador,d:r.denominador,estado:r.qualificacao,mantido:r.qualificacao==='Sem nova apuração'||!!r.ciclo_origem&&r.ciclo_origem<S.c}))}],nota:'A situação documental acompanha cada resultado.',fonte:'Fonte: fichas de indicadores do PCEA-MG.'};h+='<section class="box"><h2>Valores informados</h2>'+graficoPainel(f)+'</section>'}}
- h+='<details class="box ind-detalhes" '+(S.ind?'open':'')+'><summary>Fichas de apuração ('+rows.length+')</summary><div class="list">'+(rows.map(r=>'<div class="record"><div class="between"><b>'+E(cityName(r))+' · '+E(nomeIndicador(r.codigo))+'</b>'+doc(r,r.indicador)+'</div><p>'+E(r.indicador)+'</p>'+details([['Resultado',r.qualificacao==='100% apurado'?'100% apurado':r.valor==null||r.valor===''?'Sem resultado numérico':fmt(r.valor)+' '+(r.unidade||'')],['Situação da apuração',r.qualificacao==='100% apurado'?null:r.qualificacao],['Período',r.periodo]])+'</div>').join('')||empty('Sem resultado registrado para o período e o recorte selecionados.'))+'</div></details>';$('body').innerHTML=h
+ if(!manualAtual&&S.ind&&!(S.c===3&&['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'].includes(S.ind))){for(const un of new Set(rows.map(r=>r.unidade))){const rr=rows.filter(r=>r.unidade===un);const f={id:'indicador_'+S.ind+'_'+String(un||'').replace(/[^a-z0-9]/gi,'')+'_c'+S.c,tipo:'barras',titulo:rr[0].indicador,sub:recorteAtual(),unidade:un||'unidades',panels:[{nome:'',rows:rr.map(r=>({nome:cityName(r),v:r.valor,n:r.numerador,d:r.denominador,estado:r.qualificacao,mantido:r.qualificacao==='Sem nova apuração'||!!r.ciclo_origem&&r.ciclo_origem<S.c}))}],nota:'A situação documental acompanha cada resultado.',fonte:'Fonte: fichas de indicadores do PCEA-MG.'};h+='<section class="box"><h2>Valores informados</h2>'+graficoPainel(f)+'</section>'}}
+ h+='<details class="box ind-detalhes" '+(S.ind?'open':'')+'><summary>'+(manualAtual?'Apuração no 3º ciclo':'Fichas de apuração ('+rows.length+')')+'</summary><div class="list">'+(rows.map(r=>'<div class="record"><div class="between"><b>'+E(cityName(r))+' · '+E(nomeIndicador(r.codigo))+'</b>'+doc(r,r.indicador)+'</div><p>'+E(r.indicador)+'</p>'+details([['Resultado',r.qualificacao==='100% apurado'?'100% apurado':r.valor==null||r.valor===''?'Sem resultado numérico':fmt(r.valor)+' '+(r.unidade||'')],['Situação da apuração',r.qualificacao==='100% apurado'?null:r.qualificacao],['Período',r.periodo]])+'</div>').join('')||empty('Sem resultado registrado para o período e o recorte selecionados.'))+'</div></details>';$('body').innerHTML=h
 }
 function evidence(){const evidence=S.c===3?[...db.evid,...db.dec,...db.audit]:[];const rec=indicatorRows().filter(r=>r.arquivo);const rows=[...evidence.filter(allowed),...rec,...uniq(rowsFor().filter(allowed),'arquivo')];$('body').innerHTML='<section class="box"><h2>Registros documentais</h2><div class="list">'+(rows.map(r=>'<div class="row"><div><b>'+E(r.informacao||r.decisao||r.divergencia||r.indicador||r.arquivo||r.item)+'</b><small>'+E(cityName(r))+'</small></div>'+doc(r)+'</div>').join('')||empty('Sem documento neste recorte.'))+'</div></section>'}
 function dataCalendario(value){
