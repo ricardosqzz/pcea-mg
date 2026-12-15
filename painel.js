@@ -113,12 +113,13 @@ function atorCurto(r){
  return original.replace(/Secretaria de Estado de Meio Ambiente e Desenvolvimento Sustentável\s*-\s*SEMAD/gi,'SEMAD')
   .replace(/Fundação Estadual do Meio Ambiente\s*-\s*FEAM/gi,'FEAM')
   .replace(/Instituto Estadual de Florestas\s*-\s*IEF/gi,'IEF')
+  .replace(/Corpo de Bombeiros Militar de Minas Gerais\s*\(CBMMG\)/gi,'CBMMG')
 }
 function atoresDaLinha(registros){
  const rotulos=new Map();
  for(const r of registros){
   const curto=atorCurto(r)||'Não informado na fonte';
-  rotulos.set(curto,r.responsavel||curto)
+  for(const nome of curto.split(/ e (?=Prefeitura de )/i))rotulos.set(nome,r.responsavel||nome)
  }
  const prefeituras=[...rotulos.keys()].filter(n=>/^Prefeitura de /i.test(n));
  if(prefeituras.length>1){
@@ -130,7 +131,7 @@ function atoresDaLinha(registros){
 }
 function partesAtividade(r){
  const nome=String(r.atividade||r.rotulo_atividade||'Atividade sem título').trim();
- const institucional=/^(SEMAD(?:\s*-?\s*MG)?|FEAM|IEF|SEINFRA|ARMBH)\s*[-–—]\s*(\S[\s\S]*)$/i.exec(nome);
+ const institucional=/^(SEMAD(?:\s*-?\s*MG)?|FEAM|IEF|CBMMG|SEINFRA|ARMBH)\s*[-–—]\s*(\S[\s\S]*)$/i.exec(nome);
  if(institucional)return [institucional[1].replace(/^SEMAD.*$/i,'SEMAD'),institucional[2]];
  const partes=/^Mun\.\s*([^-–—]{0,38})\s*[-–—]\s*(\S[\s\S]*)$/i.exec(nome);
  const siglas={SJL:['sjlp','sjdl']};
