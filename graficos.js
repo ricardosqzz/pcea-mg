@@ -165,7 +165,7 @@ const Graficos = (() => {
    y+=38;
    for(const [i,ref] of f.panels[0].rows.entries()){
     if(i%2===0)rect(43,y-23,995,53,'#F1F5F6');
-    const rotulo=wrap(ref.nome,25);
+    const rotulo=wrap(ref.nome,21);
     rotulo.forEach((s,k)=>txt(53,y+8+(k-(rotulo.length-1)/2)*17,s,16,650));
     for(const [j,p] of f.panels.entries()){
      const r=p.rows[i],xx=left+passo*j;
