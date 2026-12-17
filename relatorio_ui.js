@@ -225,11 +225,14 @@ function figuraCobertura(f){
   abas:'Fichas de apuração dos responsáveis · 2º e 3º ciclos; séries anuais; registros da FEAM',
   cats:situacoesCobertura,rows,nota:feam};
 }
+function identificarAcoesPrincipais(figura){
+ return figura.id==='figura_02'?{...figura,cats:rotulosAcoesPrincipais}:figura;
+}
 function figurasDoRelatorio(){
  return RT3.figuras.map(f=>{
   if(f.id==='figura_08')return figuraCobertura(f);
   const codigo=indicadoresDasFiguras[f.id];
-  if(!codigo)return f;
+  if(!codigo)return identificarAcoesPrincipais(f);
   const panels=paineisMunicipais(codigo);
   return {...f,sub:'Apuração municipal por ciclo',abas:'Fichas de apuração dos responsáveis · 2º e 3º ciclos',panels};
  });
@@ -248,7 +251,7 @@ function dashboardIndicadores(rows){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-indicador]');if(b){S.ind=b.dataset.indicador;render();focusRegistro('data-indicador',S.ind)}});
 let comparacao='figura_05', comparacaoModo='Rosca';
 function comparativo(){
- const figuras=RT3.figuras.filter(f=>['composicao','prazos'].includes(f.tipo)&&f.panels.length===3);
+ const figuras=RT3.figuras.filter(f=>['composicao','prazos'].includes(f.tipo)&&f.panels.length===3).map(identificarAcoesPrincipais);
  const avanco={id:'avanco_ciclos',tipo:'barras',titulo:'Itens com avanço na implementação',sub:'Consolidado dos oito municípios',unidade:'%',panels:[{nome:'',rows:db.metricas.filter(m=>m.ciclo_id<=3).map(m=>({nome:m.ciclo_id+'º ciclo',v:100*m.com_avanco/m.total_itens,n:m.com_avanco,d:m.total_itens}))}]};
  figuras.unshift(avanco);
  const f=figuras.find(x=>x.id===comparacao);

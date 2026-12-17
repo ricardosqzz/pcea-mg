@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id), db=JSON.parse($('db').textContent), ext=db.ext;
 const S={c:3,m:'',a:0,item:'',act:'',tab:'Acompanhamento',mode:'Rosca',unit:'',ind:'',mes:new Date().toLocaleDateString('sv-SE').slice(0,7),dia:'',hist:false};
 const actions=['Todas as ações','Inventários municipais de emissões','Principais fontes de emissão industrial','Tecnologias de controle de emissões','Fiscalização de fontes fixas','Inventários de emissões veiculares','Cenários de mobilidade','Fiscalização de emissões veiculares','Educação ambiental e queimadas','Monitoramento da qualidade do ar','Impacto cumulativo e capacitação em EDA'];
+const rotulosAcoesPrincipais=actions.slice(1).map((nome,i)=>'Ação '+(i+1)+' · '+nome);
 const colors={'Não iniciado':'#91a3aa','Em andamento':'#2888ae','Concluído':'#288165','Em definição':'#d9a63f','Atrasado':'#bb543c','Cancelado':'#79688a','Sem situação informada':'#c7cfca'};
 const names=Object.keys(db.municipios).sort((a,b)=>db.municipios[a].localeCompare(db.municipios[b],'pt-BR'));
 const fmt=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1});
@@ -216,7 +217,8 @@ function plan(){
  if(!db.m80&&S.c===3&&unit==='Ações e subações'&&!executive&&!S.hist&&it.length)html+=note('As planilhas registram o andamento por atividade. Escolha “Atividades” para consultar essa distribuição.');
  const fimGraficos=html.length;
  if(!S.a){
-  const lista=rowsFor().filter(allowed).filter(r=>!r.atividade_id);const counts=actions.slice(1).map((n,i)=>['Ação '+(i+1),lista.filter(r=>r.acao_id===i+1).length]);
+  const lista=rowsFor().filter(allowed).filter(r=>!r.atividade_id);
+  const counts=rotulosAcoesPrincipais.map((rotulo,i)=>[rotulo,lista.filter(r=>r.acao_id===i+1).length]);
   if(lista.length)html+='<section class="box"><h2>Distribuição por ação principal</h2>'+graficoPainel({...composicaoAtual('Ações e subações por ação principal',counts,'itens','Cada ação ou subação municipal é contada uma vez.'),id:'distribuicao_c'+S.c},S.mode)+'</section>';
   $('body').innerHTML=html;bind('basis',v=>{S.hist=v==='anterior';reset();render()});bind('unit',v=>{S.unit=v;render()});return
  }
