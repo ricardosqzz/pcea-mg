@@ -161,16 +161,23 @@ const Graficos = (() => {
    const cores=['#226B91','#187956','#9F501B'];
    const periodos=['2º ciclo','3º ciclo','Atualização até 04/12'];
    const rosca=modo==='Rosca';
-   legendaCentral(periodos.slice(0,f.panels.length).map((p,i)=>[p,cores[i]]),rosca);
+   const porOrgao=f.cats.length>0;
+   const series=porOrgao?f.cats:periodos.slice(0,f.panels.length);
+   legendaCentral([...series.map((p,i)=>[p,cores[i]]),['Demais alvos','#DDE8EB']],rosca);
    const left=240,passo=Math.min(275,(1038-left)/f.panels.length),largura=passo-21;
-   const altura=rosca?80:55;
+   const altura=rosca?78:porOrgao?53:55;
    const cinzaClaro='#DDE8EB';
-   f.panels.forEach((painel,i)=>txt(left+passo*i,y+7,painel.nome,16,700));
-   y+=rosca?52:38;
+   if(porOrgao)txt(53,y+5,'Município',17,700);
+   f.panels.forEach((painel,i)=>{
+    const [rotulo,data]=painel.nome.split(' · ');
+    txt(left+passo*i,y+5,rotulo,18,700);
+    if(data)txt(left+passo*i,y+24,data,15,400,'start',cinza);
+   });
+   y+=rosca?67:51;
    for(const [i,referencia] of f.panels[0].rows.entries()){
-    if(i%2===0)rect(43,y-(rosca?32:23),995,altura-2,'#F1F5F6');
+    if(i%2===0||referencia.total)rect(43,y-(rosca?35:24),995,altura-2,referencia.total?'#E4EEF3':'#F1F5F6');
     const rotulo=wrap(referencia.nome,21);
-    rotulo.forEach((s,k)=>txt(53,y+8+(k-(rotulo.length-1)/2)*17,s,16,650));
+    rotulo.forEach((s,k)=>txt(53,y+5+(k-(rotulo.length-1)/2)*17,s,16,referencia.total?700:650));
     const acumulados=f.panels.map(p=>p.rows[i].n);
     const novos=acumulados.map((n,j)=>n==null?null:n-(acumulados[j-1]??0));
     for(const [j,painel] of f.panels.entries()){
@@ -183,40 +190,83 @@ const Graficos = (() => {
      const valor=100*r.n/r.d;
      const rotulo=r.n+'/'+r.d;
      const fundo='Alvos sem comprovação: '+(r.d-r.n);
-     const fatias=novos.slice(0,j+1);
+     const fatias=porOrgao?r.vs:novos.slice(0,j+1);
+     const detalhe=(n,k)=>series[k]+' · '+n;
+     const temSegmentos=fatias.filter(n=>n>0).length>1;
+     function rotulosOrgaos(lx,ly){
+      fatias.forEach((n,k)=>{
+       if(!n)return;
+       dot(lx+4,ly-4,3.5,cores[k]);
+       txt(lx+12,ly,n,14,700);
+       lx+=String(n).length*8+26;
+      });
+     }
      if(rosca){
-      const centro=x+largura/2,raio=24,perimetro=2*Math.PI*raio;
+      const centro=porOrgao?x+31:x+largura/2,raio=24,perimetro=2*Math.PI*raio;
       const arco='cx="'+centro+'" cy="'+y+'" r="'+raio+'" fill="none" stroke-width="10"';
       marks.push('<circle '+arco+' stroke="'+cinzaClaro+'"><title>'+esc(fundo)+'</title></circle>');
       let distancia=0;
       fatias.forEach((n,k)=>{
        if(!n)return;
        const comprimento=perimetro*n/r.d;
-       marks.push('<circle '+arco+' stroke="'+cores[k]+'" stroke-dasharray="'+comprimento+' '+perimetro+'" stroke-dashoffset="'+(-distancia)+'" transform="rotate(-90 '+centro+' '+y+')"><title>'+esc(periodos[k]+' · '+n)+'</title></circle>');
+       marks.push('<circle '+arco+' stroke="'+cores[k]+'" stroke-dasharray="'+comprimento+' '+perimetro+'" stroke-dashoffset="'+(-distancia)+'" transform="rotate(-90 '+centro+' '+y+')"><title>'+esc(detalhe(n,k))+'</title></circle>');
        distancia+=comprimento;
       });
-      txt(centro,y+5,rotulo,14,700,'middle');
-      txt(centro,y+42,fmt(valor)+'%',14,650,'middle');
+      if(porOrgao){
+       txt(x+70,y+(temSegmentos?-3:5),rotulo+' · '+fmt(valor)+'%',16,700);
+       if(temSegmentos)rotulosOrgaos(x+70,y+18);
+      }else{
+       txt(centro,y+5,rotulo,14,700,'middle');
+       txt(centro,y+39,fmt(valor)+'%',14,650,'middle');
+      }
      }else{
-      txt(x,y-2,rotulo+' · '+fmt(valor)+'%',16,700);
-      rect(x,y+5,largura,17,cinzaClaro,fundo);
+      txt(x,y-7,rotulo+' · '+fmt(valor)+'%',16,700);
+      rect(x,y-1,largura,porOrgao?13:17,cinzaClaro,fundo);
       let posicao=x;
-      const temSegmentos=fatias.filter(n=>n>0).length>1;
       fatias.forEach((n,k)=>{
        if(!n)return;
        const w=largura*n/r.d;
-       rect(posicao,y+5,w,17,cores[k],periodos[k]+' · '+n);
-       if(temSegmentos&&w>=16)txt(posicao+w/2,y+18,n,12,700,'middle',tintaRotulo(cores[k]));
+       rect(posicao,y-1,w,porOrgao?13:17,cores[k],detalhe(n,k));
+       if(!porOrgao&&temSegmentos&&w>=16)txt(posicao+w/2,y+12,n,12,700,'middle',tintaRotulo(cores[k]));
        posicao+=w;
       });
+      if(porOrgao&&temSegmentos)rotulosOrgaos(x,y+25);
      }
-     fatias.forEach((n,k)=>add(painel.nome,r.nome,periodos[k],n,'novos alvos',n,r.d,'Primeira fiscalização comprovada',''));
+     novos.slice(0,j+1).forEach((n,k)=>add(painel.nome,r.nome,periodos[k],n,'novos alvos',n,r.d,'Primeira fiscalização comprovada',''));
      r.vs?.forEach((n,k)=>add(painel.nome,r.nome,f.cats[k],n,'alvos acumulados',n,r.d,r.estado,''));
      add(painel.nome,r.nome,'Total único',valor,'%',r.n,r.d,r.estado,'');
     }
     y+=altura;
    }
    if(f.nota){y+=8;for(const s of wrap(f.nota,115)){txt(49,y,s,15,400,'start',cinza);y+=21}}
+  }else if(f.tipo==='metas_fiscalizacao'){
+   const corExecucao='#226B91',corMeta='#A66321',corBase='#DDE8EB';
+   legendaCentral([['Fiscalizados',corExecucao],['Meta anual',corMeta]]);
+   const left=301,passo=365,largura=320;
+   const max=Math.max(1,...f.rows.flatMap(r=>r.metas.flatMap(c=>[c.meta??0,c.executado??0])));
+   txt(53,y+5,'Responsável',17,700);
+   f.years.forEach((ano,j)=>txt(left+passo*j,y+5,ano,18,700));
+   y+=24;
+   f.rows.forEach((r,i)=>{
+    const topo=y;
+    if(i%2===0)rect(43,topo,995,39,'#F1F5F6');
+    txt(53,topo+25,r.nome,16,650);
+    r.metas.forEach((c,j)=>{
+     const x=left+passo*j;
+     txt(x,topo+(c.meta==null?25:16),c.rotulo,16,c.meta==null?400:650,'start',c.meta==null?cinza:tinta);
+     if(c.meta!=null){
+      rect(x,topo+23,largura,8,corBase);
+      if(c.executado!=null)rect(x,topo+23,largura*c.executado/max,8,corExecucao,c.executado+' fiscalizados');
+      const alvo=x+largura*c.meta/max;
+      rect(alvo-2,topo+19,4,16,corMeta,'Meta '+f.years[j]+' · '+c.meta);
+     }
+     add(f.years[j],r.nome,'Meta anual',c.meta,c.unidade,null,null,c.rotulo,'');
+     if(c.executado!=null)add(f.years[j],r.nome,'Fiscalizados',c.executado,c.unidade,c.executado,c.meta,c.rotulo,'');
+    });
+    y+=40;
+   });
+   y+=15;
+   for(const s of wrap(f.nota,111)){txt(49,y,s,15,400,'start',cinza);y+=21}
   }else if(f.tipo==='barras'||f.tipo==='poluentes'){
    const group=f.tipo==='poluentes';if(group)legend(f.cats);
    const panels=group?[{nome:'',rows:f.rows.flatMap(r=>r.vs.map((p,i)=>({nome:r.nome,serie:f.cats[i],v:p.v>0?p.v:null,bruto:p.v,estado:p.v==null?'Sem série':p.v<=0?'Sem meta positiva':'',estacao:p.estacao,cor:color(f.cats[i],i)})))}]:f.panels;

@@ -48,29 +48,73 @@ function notaProcesso(id){
 function avaliacaoFeam(){
  const x=RT3.institucional,rs=x.prioridades.filter(r=>!S.m||r.municipio===S.m);
  const comAuto=rs.filter(r=>r.autos).length;
- const cobertura=rs.length?kpi(fmt(100*comAuto/rs.length)+'%',comAuto+' de '+rs.length+' prioridades com cópia de auto'):empty('Sem lista de prioridades disponível para este município.');
- const totais=S.m?'':kpi(x.total,'Autos com cópia')+kpi(x.grupos,'Empresas ou grupos distintos');
+ const cobertura=rs.length?kpi(fmt(100*comAuto/rs.length)+'%',comAuto+' de '+rs.length+' prioridades com auto disponível ou referenciado'):empty('Sem lista de prioridades disponível para este município.');
+ const totais=S.m?'':kpi(x.total,'Autos na base consolidada')+kpi(x.grupos,'Empresas ou grupos distintos');
  return '<section class="box"><h2>Avaliação da FEAM · Ação 4</h2><p>Cobertura documental até 04/12/2026, incluindo fiscalizações posteriores ao trimestre.</p><div class="ind-kpis">'+cobertura+totais+'</div><p>'+E(x.metaFeamFiscalizacao)+'</p></section>';
 }
 function quadroFiscalizacao(){
  const {formulaFiscalizacao,metasFiscalizacao}=RT3.institucional;
  const linhas=metasFiscalizacao.filter(r=>!S.m||r[0]===db.municipios[S.m]||r[0]==='FEAM');
  const cabecalho=['Responsável','Meta de 2026','Situação de 2026','Planejamento de 2027'];
- return '<section class="box"><h2>Metas anuais de fiscalização</h2><p>'+E(formulaFiscalizacao)+'</p><div class="table-wrap" tabindex="0"><table><thead><tr>'+cabecalho.map(t=>'<th scope="col">'+E(t)+'</th>').join('')+'</tr></thead><tbody>'+linhas.map(([nome,...campos])=>'<tr><th scope="row">'+E(nome)+'</th>'+campos.map(t=>'<td>'+E(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></section>';
+ return '<details class="box"><summary>Consultar o detalhamento das metas anuais</summary><p>'+E(formulaFiscalizacao)+'</p><div class="table-wrap" tabindex="0"><table><thead><tr>'+cabecalho.map(t=>'<th scope="col">'+E(t)+'</th>').join('')+'</tr></thead><tbody>'+linhas.map(([nome,...campos])=>'<tr><th scope="row">'+E(nome)+'</th>'+campos.map(t=>'<td>'+E(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>';
+}
+function figuraFiscalizacao(municipio='',segundoCiclo=false){
+ const base=RT3.figuras.find(f=>f.id==='figura_11');
+ const soma=(vs)=>vs.reduce((total,n)=>total+n,0);
+ const panels=(segundoCiclo?base.panels.slice(0,1):base.panels).map(p=>{
+  const rows=p.rows.filter(r=>!municipio||r.municipio===municipio);
+  if(municipio)return {...p,rows};
+  const validos=rows.filter(r=>r.d!=null);
+  const vs=base.cats.map((_,i)=>soma(validos.map(r=>r.vs[i])));
+  const total={nome:'Total dos municípios com lista',total:true,vs,n:soma(vs),d:soma(validos.map(r=>r.d)),estado:'Empreendimentos únicos nas listas de referência'};
+  return {...p,rows:[total,...rows]};
+ });
+ const inicio='Cada alvo conta uma vez em cada coluna. Se o segundo órgão fiscalizar o mesmo alvo, ele passa para Ambos.';
+ const fim=municipio?'Conceição do Mato Dentro informou o total municipal sem identificar os fiscalizados.':'Belo Horizonte não compõe o total. Em Conceição do Mato Dentro, a apuração municipal é apenas quantitativa.';
+ const nota=inicio+(municipio&&municipio!=='CMD'?'':' '+fim);
+ return {...base,titulo:'Empreendimentos fiscalizados por ciclo',sub:'Acumulado por município e órgão fiscalizador',cats:['Só Prefeitura','Só FEAM','Ambos'],nota,panels};
+}
+function figuraMetasFiscalizacao(municipio=''){
+ const dados=RT3.figuras.find(f=>f.id==='figura_11').panels.at(-1).rows;
+ const orgaoMunicipal=id=>{
+  const [prefeitura,,ambos]=dados.find(r=>r.municipio===id).vs;
+  return prefeitura+ambos;
+ };
+ const alvosFeam=RT3.institucional.cronogramaRegionalCongonhas.filter(r=>r[2].includes('Memorandos 676 e 785'));
+ const feam=alvosFeam.filter(r=>r[1].startsWith('Comprovada')).length;
+ const metaAnual=(meta,executado)=>({meta,executado,unidade:'empreendimentos',rotulo:executado+(executado===1?' fiscalizado':' fiscalizados')+' · meta '+meta});
+ const semMeta={rotulo:'Sem meta numérica localizada'};
+ const previsao={meta:10,unidade:'fiscalizações ou vistorias',rotulo:'Meta de 10 fiscalizações ou vistorias'};
+ const metas={
+  BETIM:[{rotulo:'Sem meta municipal · 0 informados'},{rotulo:'Programação a propor'}],
+  CMD:[metaAnual(5,orgaoMunicipal('CMD')),semMeta],
+  CONGONHAS:[semMeta,previsao],
+  CONTAGEM:[metaAnual(1,orgaoMunicipal('CONTAGEM')),semMeta],
+  SJL:[metaAnual(3,orgaoMunicipal('SJL')),semMeta],
+  FEAM:[metaAnual(alvosFeam.length,feam),semMeta]
+ };
+ const rows=[...dados.map(r=>({id:r.municipio,nome:r.nome})),{id:'FEAM',nome:'FEAM · Central Metropolitana'}]
+  .filter(r=>!municipio||r.id===municipio||r.id==='FEAM')
+  .map(r=>({...r,metas:metas[r.id]||[semMeta,semMeta]}));
+ return {id:'figura_11b',titulo:'Metas anuais de fiscalização',sub:'Metas documentadas e execução no próprio recorte',tipo:'metas_fiscalizacao',unidade:'fiscalizações',years:[2026,2027],rows,
+  nota:'Na FEAM, a meta cobre os sete alvos dos Memorandos 676 e 785 até dezembro de 2026. Em Congonhas, a meta municipal de 2027 prevê 2, 3, 3 e 2 fiscalizações ou vistorias por trimestre.',
+  abas:'Devolutivas municipais, Ofício 142/2026 de Congonhas e Memorandos FEAM 676 e 785/2026'};
 }
 let modoFiscalizacao='Barras';
 function alternarGraficoFiscalizacao(){
  const botoes=['Barras','Rosca'].map(m=>'<button type="button" data-modo-fiscalizacao="'+m+'" aria-pressed="'+(modoFiscalizacao===m)+'" class="'+(modoFiscalizacao===m?'sel':'')+'">'+m+'</button>');
  return '<div class="switch" role="group" aria-label="Formato do gráfico de fiscalização">'+botoes.join('')+'</div>';
 }
-function graficoFiscalizacao(figura=RT3.figuras.find(f=>f.id==='figura_11')){
- const paineis=S.c===2?figura.panels.slice(0,1):figura.panels;
- const panels=paineis.map(p=>({...p,rows:p.rows.filter(r=>!S.m||r.municipio===S.m)}));
+function graficoFiscalizacao(figura=figuraFiscalizacao(S.m,S.c===2)){
  const id=figura.id+'_c'+S.c+(S.m?'_'+S.m:'');
- return '<section class="box">'+alternarGraficoFiscalizacao()+graficoPainel({...figura,id,panels},modoFiscalizacao)+'</section>';
+ return '<section class="box">'+alternarGraficoFiscalizacao()+graficoPainel({...figura,id},modoFiscalizacao)+'</section>';
 }
 function graficoFeam(){
- return graficoFiscalizacao(RT3.institucional.coberturaFeam);
+ const f=RT3.institucional.coberturaFeam;
+ const panels=(S.c===2?f.panels.slice(0,1):f.panels).map(p=>({...p,rows:p.rows.filter(r=>!S.m||r.municipio===S.m).map(r=>r.d?{...r,estado:'Auto disponível ou referenciado'}:r)}));
+ const titulo='FEAM · prioridades com auto disponível ou referenciado';
+ const nota='A série usa os autos disponíveis ou referenciados na base consolidada até 04/12. O recorte segue a data de conclusão da vistoria.';
+ return graficoFiscalizacao({...f,titulo,nota,panels});
 }
 function listasFiscalizacao(municipio=''){
  const dados=RT3.institucional.empreendimentosFiscalizacao;
@@ -85,9 +129,14 @@ function listasFiscalizacao(municipio=''){
  return '<section class="box"><h2>Empreendimentos por município</h2>'+blocos.join('')+'</section>';
 }
 function tabelaOrgaosFiscalizacao(f){
- const colunas=['Recorte','Município','Só prefeitura','Só FEAM','Ambos','Total de alvos'];
+ const colunas=['Recorte','Município','Só Prefeitura','Só FEAM','Ambos','Fiscalizados / lista'];
  const linhas=f.panels.flatMap(p=>p.rows.filter(r=>r.d).map(r=>'<tr><td>'+E(p.nome)+'</td><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(n=>'<td>'+n+'</td>').join('')+'<td>'+r.n+'/'+r.d+'</td></tr>'));
  return '<details class="chart-values"><summary>Ver apuração por órgão e recorte</summary><div class="table-wrap" tabindex="0"><table><thead><tr>'+colunas.map(c=>'<th scope="col">'+E(c)+'</th>').join('')+'</tr></thead><tbody>'+linhas.join('')+'</tbody></table></div></details>';
+}
+function tabelaMetasFiscalizacao(f){
+ const colunas=['Responsável',...f.years];
+ const linhas=f.rows.map(r=>'<tr><th scope="row">'+E(r.nome)+'</th>'+r.metas.map(c=>'<td>'+E(c.rotulo)+'</td>').join('')+'</tr>');
+ return '<details class="chart-values"><summary>Ver metas e execução por ano</summary><div class="table-wrap" tabindex="0"><table><thead><tr>'+colunas.map(c=>'<th scope="col">'+E(c)+'</th>').join('')+'</tr></thead><tbody>'+linhas.join('')+'</tbody></table></div></details>';
 }
 function cronogramaRegionalCongonhas(){
  const colunas=['Empreendimento','Fiscalização FEAM','Previsão documentada'];
@@ -99,6 +148,7 @@ function painelFeam(){
  let h=notaProcesso('FEAM')+avaliacaoFeam();
  if(!S.m||S.m==='TIMOTEO')h+=note(x.referencia);
  h+=graficoFeam();
+ if(S.c===3)h+='<section class="box">'+graficoPainel(figuraMetasFiscalizacao('FEAM'))+'</section>';
  if(rs.length)h+='<section class="box"><h2>Empreendimentos prioritários</h2>'+rs.map(r=>'<div class="audit-line"><span><strong>'+E(r.nome)+'</strong><small>'+E(db.municipios[r.municipio])+'</small></span><span>'+E(r.autos||r.registro)+'</span></div>').join('')+'</section>';
  if(!S.m||S.m==='CONGONHAS')h+=cronogramaRegionalCongonhas();
  if(!S.m)h+='<details class="box"><summary>Cronograma inicial e revisões da FEAM</summary>'+x.cronofeam.map(r=>'<div class="audit-line"><span><strong>'+E(r.etapa)+' · '+E(r.local)+'</strong><small>'+E(r.registro)+'</small></span><span>'+E(r.periodo)+'</span></div>').join('')+'</details>';
@@ -164,7 +214,7 @@ function tabelaCobertura(f){
 }
 function graficoPainel(f,modo=S.mode){
  exportaveis.set(f.id,[f,modo]);const g=Graficos.render(f,modo);
- const tabela=f.tipo==='fiscalizacao'&&f.cats.length?tabelaOrgaosFiscalizacao(f):f.tipo==='cobertura'?tabelaCobertura(f):f.tipo==='linhas'?'<details class="chart-values"><summary>Ver valores por ano</summary><div class="table-wrap" tabindex="0"><table><caption>'+E(f.titulo)+'</caption><thead><tr><th scope="col">Município</th>'+f.years.map(ano=>'<th scope="col">'+E(ano)+'</th>').join('')+'</tr></thead><tbody>'+f.rows.map(r=>'<tr><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(p=>'<td>'+(p.v==null?'Sem série':p.v<=0?'Sem meta positiva':E(fmt(p.v))+'%')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>':'';
+ const tabela=f.tipo==='fiscalizacao'&&f.cats.length?tabelaOrgaosFiscalizacao(f):f.tipo==='metas_fiscalizacao'?tabelaMetasFiscalizacao(f):f.tipo==='cobertura'?tabelaCobertura(f):f.tipo==='linhas'?'<details class="chart-values"><summary>Ver valores por ano</summary><div class="table-wrap" tabindex="0"><table><caption>'+E(f.titulo)+'</caption><thead><tr><th scope="col">Município</th>'+f.years.map(ano=>'<th scope="col">'+E(ano)+'</th>').join('')+'</tr></thead><tbody>'+f.rows.map(r=>'<tr><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(p=>'<td>'+(p.v==null?'Sem série':p.v<=0?'Sem meta positiva':E(fmt(p.v))+'%')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>':'';
  return '<p class="chart-scroll-hint">Deslize para percorrer o gráfico.</p><div class="rt-art" tabindex="0" role="region" aria-label="'+E(f.titulo)+'">'+g.svg+'</div><div class="export-tools"><button type="button" class="chart-expand" data-ampliar="'+E(f.id)+'">Ampliar gráfico</button><div class="chart-downloads" role="group" aria-label="Baixar gráfico">'+['png','svg','csv'].map(t=>'<button type="button" aria-label="Baixar '+t.toUpperCase()+'" data-export="'+E(f.id)+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div></div>'+(['figura_01','figura_03','figura_04','figura_10'].includes(f.id)?note(f.nota):'')+tabela
 }
 function recorteAtual(){
@@ -235,8 +285,9 @@ function identificarAcoesPrincipais(figura){
  return figura.id==='figura_02'?{...figura,cats:rotulosAcoesPrincipais}:figura;
 }
 function figurasDoRelatorio(){
- return RT3.figuras.map(f=>{
+ return RT3.figuras.flatMap(f=>{
   if(f.id==='figura_08')return figuraCobertura(f);
+  if(f.id==='figura_11')return [figuraFiscalizacao(),figuraMetasFiscalizacao()];
   const codigo=indicadoresDasFiguras[f.id];
   if(!codigo)return identificarAcoesPrincipais(f);
   const panels=paineisMunicipais(codigo);
@@ -248,7 +299,7 @@ function dashboardIndicadores(rows){
  const municipais=rows.filter(r=>indicadoresMunicipais.includes(r.codigo)&&db.municipios[r.municipio_id]);
  const informados=municipais.filter(r=>typeof ('valor_periodo' in r?r.valor_periodo:r.valor)==='number');
  let h=municipais.length?'<div class="ind-kpis">'+kpi(informados.length+'/'+municipais.length,'Resultados municipais informados no período')+kpi(municipais.length-informados.length,'Sem valor informado no período')+'</div>':'';
- if(S.ind==='A4_FISC'&&[2,3].includes(S.c))return h+graficoFiscalizacao()+(S.c===3?quadroFiscalizacao()+listasFiscalizacao(S.m):'');
+ if(S.ind==='A4_FISC'&&[2,3].includes(S.c))return h+graficoFiscalizacao()+(S.c===3?'<section class="box">'+graficoPainel(figuraMetasFiscalizacao(S.m))+'</section>'+quadroFiscalizacao()+listasFiscalizacao(S.m):'');
  if(S.c!==3||!indicadoresMunicipais.includes(S.ind)||!municipais.length)return h;
  const {indicador,unidade}=municipais[0];
  const f={id:'comparacao_'+S.ind+(S.m?'_'+S.m:''),tipo:'barras',titulo:indicador,sub:S.m?db.municipios[S.m]:'Apuração municipal por ciclo',unidade,panels:paineisMunicipais(S.ind,S.m)};
@@ -268,7 +319,7 @@ function comparativo(){
 }
 function galeria(){
  const figuras=figurasDoRelatorio(),at=figuras.findIndex(x=>x.id===rtSelecionada),f=figuras[at];
- const nome=x=>x.id.startsWith('figura')?'Figura '+Number(x.id.slice(7)):'Anexo '+x.id.slice(6);
+ const nome=x=>x.id==='figura_11'?'Figura 11A':x.id.startsWith('figura')?'Figura '+x.id.slice(7).replace(/^0/,'').toUpperCase():'Anexo '+x.id.slice(6);
  const titulo=x=>nome(x)+' · '+x.titulo+(x.id.startsWith('anexo')&&x.tipo==='prazos'?' · '+x.sub:'');
  const grupos=[['Figuras',figuras.filter(x=>x.id.startsWith('figura'))],['Anexos',figuras.filter(x=>x.id.startsWith('anexo'))]];
  const opcoes=grupos.flatMap(([grupo,registros])=>registros.map(x=>[x.id,titulo(x),grupo]));
