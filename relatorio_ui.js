@@ -225,13 +225,14 @@ function composicaoAtual(titulo,values,unit,nota){
 }
 const indicadoresMunicipais=['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'];
 const indicadoresDasFiguras={figura_09:'A1_INV',figura_12:'A6_CEN',figura_13:'A7_OP',figura_14:'A7_ETAPAS',figura_15:'A8_EDAMB',figura_17:'A10_EDA'};
+const indicadoresDeContagemBH=new Set(['A7_OP','A8_EDAMB']);
 function paineisMunicipais(codigo,municipio=''){
  const ids=municipio?[municipio]:names;
  return [2,3].map(ciclo=>{
   const porMunicipio=new Map(registrosIndicadores(ciclo).filter(r=>r.codigo===codigo&&db.municipios[r.municipio_id]).map(r=>[r.municipio_id,r]));
   const rows=ids.map(id=>{
    const r=porMunicipio.get(id);
-   return {nome:db.municipios[id],v:r?.valor??null,n:r?.numerador,d:r?.denominador,estado:r?.qualificacao||'Sem resultado informado',mantido:ciclo===3&&r?.ciclo_origem===2};
+   return {nome:db.municipios[id],v:r?.valor??null,n:r?.numerador,d:r?.denominador,unidade:r?.unidade,observacao:r?.observacao,estado:r?.qualificacao||'Sem resultado informado',mantido:ciclo===3&&r?.ciclo_origem===2};
   });
   return {nome:ciclo===2?'2º ciclo · janeiro a junho de 2026':'3º ciclo · julho a setembro de 2026',rows};
  });
@@ -291,7 +292,8 @@ function figurasDoRelatorio(){
   const codigo=indicadoresDasFiguras[f.id];
   if(!codigo)return identificarAcoesPrincipais(f);
   const panels=paineisMunicipais(codigo);
-  return {...f,sub:'Apuração municipal por ciclo',abas:'Fichas de apuração dos responsáveis · 2º e 3º ciclos',panels};
+  const escalaComum=indicadoresDeContagemBH.has(codigo);
+  return {...f,sub:'Apuração municipal por ciclo',abas:'Fichas de apuração dos responsáveis · 2º e 3º ciclos'+(escalaComum?' e planilha atualizada de Belo Horizonte':''),panels,escalaComum};
  });
 }
 function situacaoNoGrafico(estado){return /preliminar/i.test(estado)?'Apurado':estado}
@@ -302,7 +304,7 @@ function dashboardIndicadores(rows){
  if(S.ind==='A4_FISC'&&[2,3].includes(S.c))return h+graficoFiscalizacao()+(S.c===3?'<section class="box">'+graficoPainel(figuraMetasFiscalizacao(S.m))+'</section>'+quadroFiscalizacao()+listasFiscalizacao(S.m):'');
  if(S.c!==3||!indicadoresMunicipais.includes(S.ind)||!municipais.length)return h;
  const {indicador,unidade}=municipais[0];
- const f={id:'comparacao_'+S.ind+(S.m?'_'+S.m:''),tipo:'barras',titulo:indicador,sub:S.m?db.municipios[S.m]:'Apuração municipal por ciclo',unidade,panels:paineisMunicipais(S.ind,S.m)};
+ const f={id:'comparacao_'+S.ind+(S.m?'_'+S.m:''),tipo:'barras',titulo:indicador,sub:S.m?db.municipios[S.m]:'Apuração municipal por ciclo',unidade,panels:paineisMunicipais(S.ind,S.m),escalaComum:indicadoresDeContagemBH.has(S.ind)};
  return h+'<section class="box"><h2>Resultados por ciclo</h2>'+graficoPainel(f)+'</section>';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-indicador]');if(b){S.ind=b.dataset.indicador;render();focusRegistro('data-indicador',S.ind)}});
