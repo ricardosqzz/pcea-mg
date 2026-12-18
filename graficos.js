@@ -18,6 +18,16 @@ const Graficos = (() => {
   const dot=(x,y,r,c)=>marks.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>');
   const txt=(x,y,s,size=16,weight=400,anchor='start',fill=tinta)=>marks.push('<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+fill+'">'+esc(s)+'</text>');
   function wrap(s,max){let lines=[],last='';for(const w of String(s||'').split(/\s+/)){if(last&&last.length+w.length>max){lines.push(last);last=''}last+=(last?' ':'')+w}if(last)lines.push(last);return lines}
+  function finalizar(title,W,H){
+   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img"'+(f.anexoMunicipal?' class="anexo-municipal"':'')+' aria-label="'+esc(title)+'"><title>'+esc(title)+'</title><rect width="'+W+'" height="'+H+'" fill="white"/><g font-family="Arial, sans-serif">'+marks.join('')+'</g></svg>';
+   return {svg,csv:csv.map(r=>r.map(v=>'"'+String(v??'').replace(/\u2014/g,'-').replace(/"/g,'""')+'"').join(';')).join('\r\n'),w:W,h:H};
+  }
+  if(f.anexoMunicipal){
+   csv[0].push('Prefeitura','FEAM');
+   const {w,h}=AnexosMunicipais.desenhar(f,{rect,txt,add,sum});
+   for(const linha of csv)if(linha.length===9)linha.push('','');
+   return finalizar('Anexo '+f.id.slice(6)+' – '+f.sub+' – '+f.titulo,w,h);
+  }
   const title=f.sub?f.titulo+' · '+f.sub:f.titulo;
   let y=40;
   for(const s of wrap(f.titulo,66)){txt(46,y,s,27,700);y+=33}
@@ -238,7 +248,6 @@ const Graficos = (() => {
     }
     y+=altura;
    }
-   if(f.nota){y+=8;for(const s of wrap(f.nota,115)){txt(49,y,s,15,400,'start',cinza);y+=21}}
   }else if(f.tipo==='metas_fiscalizacao'){
    const corExecucao='#226B91',corMeta='#A66321',corBase='#DDE8EB';
    legendaCentral([['Fiscalizados',corExecucao],['Meta anual',corMeta]]);
@@ -266,7 +275,6 @@ const Graficos = (() => {
     y+=40;
    });
    y+=15;
-   for(const s of wrap(f.nota,111)){txt(49,y,s,15,400,'start',cinza);y+=21}
   }else if(f.tipo==='barras'||f.tipo==='poluentes'){
    const group=f.tipo==='poluentes';if(group)legend(f.cats);
    const panels=group?[{nome:'',rows:f.rows.flatMap(r=>r.vs.map((p,i)=>({nome:r.nome,serie:f.cats[i],v:p.v>0?p.v:null,bruto:p.v,estado:p.v==null?'Sem série':p.v<=0?'Sem meta positiva':'',estacao:p.estacao,mantido:p.mantido,ano:p.ano,cor:color(f.cats[i],i)})))}]:f.panels;
@@ -334,8 +342,7 @@ const Graficos = (() => {
    if(visiveis.some(s=>!(s.valor>0))){txt(48,y+14,'— Sem meta positiva exibida no último ano',14,400,'start',cinza);y+=24}
   }
   if(f.atividades)for(const a of f.atividades)add(f.sub,a.nome,'Atividade',1,'atividade',1,f.atividades.length,a.estado,'');
-  const H=y+10,svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(title)+'"><title>'+esc(title)+'</title><rect width="'+W+'" height="'+H+'" fill="white"/><g font-family="Arial, sans-serif">'+marks.join('')+'</g></svg>';
-  return {svg,csv:csv.map(r=>r.map(v=>'"'+String(v??'').replace(/\u2014/g,'-').replace(/"/g,'""')+'"').join(';')).join('\r\n'),w:W,h:H}
+  return finalizar(title,W,y+10);
  }
  return {render};
 })();

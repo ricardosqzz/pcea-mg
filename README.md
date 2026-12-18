@@ -53,3 +53,7 @@ A sincronização para o Power BI está disponível na pasta institucional em `S
 ## Comparação e exportação
 
 A aba **Comparativo** exibe até quatro ciclos lado a lado. Escolha um ciclo anterior no seletor para consultar o recorte histórico. Em **Figuras do relatório**, o pacote ZIP acompanha o ciclo selecionado e reúne 17 figuras, dois gráficos complementares da Ação 4 e 11 anexos. A exportação inclui PNG, SVG, CSV e um manifesto com as datas de referência. Os gráficos dos ciclos importados usam os dados das planilhas. O 3º ciclo conserva as figuras e as listas nominais do relatório consolidado.
+
+Os **Anexos I a VIII** reúnem, em uma imagem por município, a execução por ano previsto de conclusão e a fiscalização da Ação 4. Abaixo das barras, cada empresa tem uma coluna para a prefeitura e outra para a FEAM. A data ou o número do auto identifica a fiscalização. O símbolo `--` indica que não há comprovação individual até 30/09/2026. O CSV mantém as duas colunas e o total de empreendimentos sem duplicidade.
+
+Nos ciclos seguintes, a planilha atualiza os totais das listas municipal e estadual. A relação nominal permanece identificada como referência do 3º ciclo até que haja documentação individual para atualizá-la.
