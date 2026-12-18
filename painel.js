@@ -48,6 +48,7 @@ const planilhasDoCiclo={
  "CONGONHAS": "PCEA-MG - Planilha Ações Congonhas_09.10.2026.xlsx"
 };
 const respostasDoCiclo={
+ BH:'A Prefeitura de Belo Horizonte informou os quantitativos de fiscalização veicular e educação ambiental dos dois períodos de apuração.',
  BETIM:'Ficha de apuração de Betim e devolutivas de 22 e 23/10/2026',
  CMD:'Ficha de apuração de Conceição do Mato Dentro e listagem de empresas e fontes de 13/10/2026',
  CONTAGEM:'Devolutiva de Contagem de 23/11/2026',
@@ -256,9 +257,11 @@ function registrosIndicadores(ciclo){
 }
 function indicatorRows(){return registrosIndicadores(S.c).filter(allowed)}
 function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a||+r.acao.split(' ').pop()===S.a);const rows=raw.filter(r=>!S.ind||r.codigo===S.ind);
- const values=group(rows.map(r=>situacaoNoGrafico(r.qualificacao)||'Sem qualificação'));let h='<div class="picker-layout">'+navegacao('Indicadores','indicador',S.ind,[['','Visão geral'],...codes.map(r=>[r.codigo_indicador,nomeIndicador(r.codigo_indicador)])])+'<div class="picker-main">';
+ const cobertura=S.c===3?coberturaDoRecorte():[];
+ const values=S.c===3?situacoesCobertura.map((nome,i)=>[nome,cobertura.filter(r=>r.situacao===i).length]):group(rows.map(r=>situacaoNoGrafico(r.qualificacao)||'Sem qualificação'));
+ let h='<div class="picker-layout">'+navegacao('Indicadores','indicador',S.ind,[['','Visão geral'],...codes.map(r=>[r.codigo_indicador,nomeIndicador(r.codigo_indicador)])])+'<div class="picker-main">';
  if(S.c!==3)h+=note(S.c===2?'Primeira apuração, janeiro a junho de 2026. Os resultados consolidam as informações recebidas dos responsáveis. A Ação 9 conserva a referência anual.':'Os resultados são apresentados para o ciclo selecionado.');
- const situacao=()=>chartBox('Situação da apuração',values,'registros','Qualificação das fichas do recorte.');
+ const situacao=()=>chartBox('Situação da apuração'+(S.c===3?' · '+cobertura.length+' registros aplicáveis':''),values,'registros',S.c===3?'Posição em 30/09/2026. Cada registro aplicável é contado uma única vez.':'Qualificação das fichas do recorte.');
  if(!S.ind){
   h+=dashboardIndicadores(rows)+(S.c===3&&(!S.a||S.a===4)?avaliacaoFeam()+'<button type="button" data-indicador="A4_FISC">Consultar os resultados da Ação 4 ›</button>':'')+situacao()+'</div></div>'+cartoesIndicadores(codes,raw);
   $('body').innerHTML=h;return
@@ -266,12 +269,19 @@ function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a
  const c=codes.find(c=>c.codigo_indicador===S.ind),ficha=fichaIndicador[S.ind];
  const manualAtual=S.c===3&&S.ind==='A3_MANUAL'&&rows.length>0;
  h+='<section class="box ind-intro"><button class="route-back" data-indicador="">‹ Todos os indicadores</button><small>'+E(c?.acao)+' · '+E(S.ind==='A4_FISC'?'Municipal e estadual':c?.nivel_apuracao)+'</small><h2>'+E(nomeIndicador(S.ind))+'</h2><p>'+E(ficha?.[1]||c?.indicador)+'</p></section>';
+ if(S.c===3&&c?.formula)h+='<section class="box"><strong>Fórmula de cálculo</strong><p>'+E(c.formula).replace(/\n/g,'<br>')+'</p></section>';
+ if(S.c===3&&S.ind.startsWith('A9_'))h+=note('C é a média das três últimas médias anuais de MP10 e MP2,5 ou das três últimas quartas maiores concentrações anuais em oito horas de O3. PF é o padrão final do poluente. Considera-se a maior meta positiva de redução entre as estações do município.');
  const graficosAnteriores=exportaveis.size;
  h+=dashboardIndicadores(rows);
  let temResultado=exportaveis.size>graficosAnteriores;
  if(manualAtual){
   const grafico={id:'indicador_A3_MANUAL_evolucao_c3',tipo:'barras',titulo:'Capítulos do manual elaborados',sub:'Resultados acumulados por data',unidade:'%',panels:[{nome:'',rows:painelElaboracaoManual.rows}]};
   h+='<section class="box"><h2>Apuração até setembro de 2026</h2><div class="ind-kpis">'+kpi(fmt(entregaAtualManual.v)+'%',legendaEntregaManual)+'</div>'+graficoPainel(grafico)+'</section>';
+  temResultado=true;
+ }
+ if(S.c===3&&S.ind==='A5_INV_VEIC'&&rows.length){
+  const f=RT3.figuras.find(f=>f.id==='figura_10');
+  h+='<section class="box">'+graficoPainel({...f,id:'indicador_A5_INV_VEIC_c3',titulo:'Inventários veiculares',sub:'Posição em 30/09/2026',panels:f.panels.filter(p=>p.codigo===S.ind),nota:''})+'</section>';
   temResultado=true;
  }
  if(S.c===3&&S.ind.startsWith('A9_')){
@@ -282,8 +292,8 @@ function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a
  if(!temResultado)h+=situacao();
  h+='</div></div>';
  if(temResultado)h+=situacao();
- if(S.ind==='A5_INV_VEIC'&&S.c===3)h+=note('A cobertura acumulada chegou a quatro inventários concluídos em oito municípios. O último registro da meta anual de 2026 aponta uma de três entregas previstas.');
- if(!manualAtual&&!(S.ind==='A4_FISC'&&[2,3].includes(S.c))&&S.ind&&!(S.c===3&&['A1_INV','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'].includes(S.ind))){for(const un of new Set(rows.map(r=>r.unidade))){const rr=rows.filter(r=>r.unidade===un);const f={id:'indicador_'+S.ind+'_'+String(un||'').replace(/[^a-z0-9]/gi,'')+'_c'+S.c,tipo:'barras',titulo:rr[0].indicador,sub:recorteAtual(),unidade:un||'unidades',panels:[{nome:'',rows:rr.map(r=>({nome:cityName(r),v:r.valor,n:r.numerador,d:r.denominador,estado:r.qualificacao,mantido:r.qualificacao==='Sem nova apuração'||!!r.ciclo_origem&&r.ciclo_origem<S.c}))}],nota:'A situação documental acompanha cada resultado.',fonte:'Fonte: fichas de indicadores do PCEA-MG.'};h+='<section class="box"><h2>Valores informados</h2>'+graficoPainel(f)+'</section>'}}
+
+ if(!manualAtual&&!(S.ind==='A5_INV_VEIC'&&S.c===3)&&!(S.ind==='A4_FISC'&&[2,3].includes(S.c))&&S.ind&&!(S.c===3&&['A1_INV','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'].includes(S.ind))){for(const un of new Set(rows.map(r=>r.unidade))){const rr=rows.filter(r=>r.unidade===un);const f={id:'indicador_'+S.ind+'_'+String(un||'').replace(/[^a-z0-9]/gi,'')+'_c'+S.c,tipo:'barras',titulo:rr[0].indicador,sub:recorteAtual(),unidade:un||'unidades',panels:[{nome:'',rows:rr.map(r=>({nome:cityName(r),v:r.valor,n:r.numerador,d:r.denominador,estado:r.qualificacao,mantido:r.qualificacao==='Sem nova apuração'||!!r.ciclo_origem&&r.ciclo_origem<S.c}))}],nota:'A situação documental acompanha cada resultado.',fonte:'Fonte: fichas de indicadores do PCEA-MG.'};h+='<section class="box"><h2>Valores informados</h2>'+graficoPainel(f)+'</section>'}}
  h+='<details class="box ind-detalhes" '+(S.ind?'open':'')+'><summary>'+(manualAtual?'Apuração no 3º ciclo':'Fichas de apuração ('+rows.length+')')+'</summary><div class="list">'+(rows.map(r=>'<div class="record"><div class="between"><b>'+E(cityName(r))+' · '+E(nomeIndicador(r.codigo))+'</b>'+doc(r,r.indicador)+'</div><p>'+E(r.indicador)+'</p>'+details([['Resultado',r.qualificacao==='100% apurado'?'100% apurado':r.valor==null||r.valor===''?'Sem resultado numérico':fmt(r.valor)+' '+(r.unidade||'')],['Situação da apuração',r.qualificacao==='100% apurado'?null:r.qualificacao],['Período',r.periodo],['Observação',r.observacao]])+'</div>').join('')||empty('Sem resultado registrado para o período e o recorte selecionados.'))+'</div></details>';$('body').innerHTML=h
 }
 function evidence(){const evidence=S.c===3?[...db.evid,...db.dec,...db.audit]:[];const rec=indicatorRows().filter(r=>r.arquivo);const rows=[...evidence.filter(allowed),...rec,...uniq(rowsFor().filter(allowed),'arquivo')];$('body').innerHTML='<section class="box"><h2>Registros documentais</h2><div class="list">'+(rows.map(r=>'<div class="row"><div><b>'+E(r.informacao||r.decisao||r.divergencia||r.indicador||r.arquivo||r.item)+'</b><small>'+E(cityName(r))+'</small></div>'+doc(r)+'</div>').join('')||empty('Sem documento neste recorte.'))+'</div></section>'}

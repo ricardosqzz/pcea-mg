@@ -28,7 +28,7 @@ const Exportacao = (() => {
   const g=Graficos.render(f,modo),blob=format==='png'?await png(g):new Blob([format==='csv'?'\ufeff'+g.csv:g.svg],{type:format==='csv'?'text/csv;charset=utf-8':'image/svg+xml;charset=utf-8'});
   baixar(blob,f.id+'.'+format)
  }
- function manifesto(){return {versao:RT3.versao,fonte:RT3.arquivo,ciclo:3,status:'Parcial',figuras:figurasDoRelatorio().map(f=>({id:f.id,titulo:f.titulo,fonte:f.abas,recorte:f.sub,criterio:f.nota,unidade:f.unidade,png:(f.id.startsWith('anexo')?'anexos/':'figuras/')+f.id+'.png',svg:'vetores/'+f.id+'.svg',csv:'dados/'+f.id+'.csv'}))}}
+ function manifesto(){return {versao:RT3.versao,fonte:RT3.arquivo,ciclo:3,status:'Consolidado',dataReferencia:'2026-09-30',figuras:figurasDoRelatorio().map(f=>({id:f.id,titulo:f.titulo,fonte:f.abas,recorte:f.sub,criterio:f.nota,unidade:f.unidade,png:(f.id.startsWith('anexo')?'anexos/':'figuras/')+f.id+'.png',svg:'vetores/'+f.id+'.svg',csv:'dados/'+f.id+'.csv'}))}}
  async function lote(button){
   const files=[],figuras=figurasDoRelatorio();const original=button.textContent;button.disabled=true;
   try{for(const [i,f] of figuras.entries()){button.textContent='Preparando '+(i+1)+' de '+figuras.length;const g=Graficos.render(f),p=await png(g);files.push([(f.id.startsWith('anexo')?'anexos/':'figuras/')+f.id+'.png',new Uint8Array(await p.arrayBuffer())],['vetores/'+f.id+'.svg',utf.encode(g.svg)],['dados/'+f.id+'.csv',utf.encode('\ufeff'+g.csv)])}
