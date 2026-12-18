@@ -266,8 +266,9 @@ function figuraCobertura(f){
   const valor=resultados[0],periodos=new Set(resultados.filter(r=>r.valor!=null).map(r=>r.periodo));
   const [periodoComum]=periodos;
   const ano=periodos.size===1&&periodoComum?.endsWith(' · anual')?periodoComum.slice(0,4):'';
+  const fracao=codigo==='A5_INV_VEIC'&&valor.denominador>0?' · '+valor.numerador+'/'+valor.denominador:'';
   const resumo=atores.length===1&&Number.isFinite(valor.valor)
-   ?fmt(valor.valor)+(valor.unidade==='%'?'%':' '+valor.unidade)
+   ?fmt(valor.valor)+(valor.unidade==='%'?'%':' '+valor.unidade)+fracao
    :disponiveis+'/'+total+(ano?' · '+ano+' (anual)':' com valor');
   return {nome,vs,resultados,resumo};
  }
