@@ -52,7 +52,7 @@ function coberturaNova(id,base){
   return codigo==='A4_FISC'?[r,linha(codigo,'A4 FEAM · meta anual',true)]:[r];
  });
  const {n,d}=totalEstadual(id);
- return {...base,sub:id+'º ciclo · posição em '+dataBR(fichaCiclo(id).fim),cats,rows,
+ return {...base,abas:'Fichas dos responsáveis e séries por ciclo',sub:id+'º ciclo · posição em '+dataBR(fichaCiclo(id).fim),cats,rows,
   nota:'FEAM · '+n+' de '+d+' alvos com auto disponível. A cobertura documental e a meta anual têm apurações distintas.'};
 }
 function dadosDoPlano(id){
@@ -60,10 +60,20 @@ function dadosDoPlano(id){
  const itens=anteriores.find(rs=>rs.length)||db.expl.filter(r=>!r.atividade_id);
  return itens.map(r=>({...r,ano:String(r.previsto||'').match(/^20\d\d/)?.[0]||'A definir',estado:label(r.situacao_item)}));
 }
+// O nome original continua na ficha de origem. Na apuração, a Fundação integra a PBH.
+function responsavelDoPlano(r){
+ const original=String(r.responsavel||'').trim();
+ if(r.municipio_id!=='BH'&&plain(r.municipio)!=='belo horizonte')return original;
+ const parques=/funda[çc][ãa]o\s+(?:de\s+)?parques(?:\s+municipais)?(?:\s+e\s+zoobot[âa]n\w*)?(?:\s+(?:de\s+)?(?:belo horizonte|\(bh\)|bh))?(?:\s*\(fpmzb\))?|\bfpmzb\b/gi;
+ const prefeitura='Prefeitura de Belo Horizonte';
+ const nome=original.replace(parques,prefeitura);
+ if(nome===original)return original;
+ return nome.replace(/Prefeitura de Belo Horizonte\s*(?:e|[\/,;+])\s*Prefeitura de Belo Horizonte/gi,prefeitura);
+}
 function responsaveis(r){
- const nome=plain(r.responsavel);
+ const nome=plain(responsavelDoPlano(r));
  const mapeamento=[[/prefeitura|municipio/,'Município'],[/semad/,'SEMAD-MG'],[/feam/,'FEAM'],[/\bief\b/,'IEF'],
-  [/cbmmg|bombeiros/,'CBMMG'],[/fundacao de parques/,'Fundação de Parques (BH)']];
+  [/cbmmg|bombeiros/,'CBMMG']];
  const achados=mapeamento.filter(([re])=>re.test(nome)).map(([,v])=>v);
  return achados.length?achados:[r.responsavel||'Não informado'];
 }

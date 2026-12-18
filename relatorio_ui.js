@@ -235,9 +235,12 @@ let rtSelecionada='figura_05', rtModo='Rosca';
 const exportaveis=new Map();
 function versaoPainel(){return 'v'+String(Math.max(Number(ext.versao_c3)||0,Number(RT3.versao.slice(1)))).padStart(2,'0')}
 function tabelaCobertura(f){
- const cabecalho=['Indicador','Responsável ou município','Último valor','Período','Situação no ciclo'];
- const linhas=f.rows.flatMap(r=>r.resultados.map(v=>'<tr><th scope="row">'+E(r.nome)+'</th><td>'+E(v.ator)+'</td><td>'+(v.valor==null?'—':E(fmt(v.valor)+(v.unidade==='%'?'%':' '+v.unidade)))+'</td><td>'+E(v.periodo||'—')+'</td><td>'+E(v.estado)+'</td></tr>'));
- return '<details class="chart-values"><summary>Consultar o último resultado por responsável</summary><div class="table-wrap list" tabindex="0"><table><caption>Situação e período dos resultados dos indicadores</caption><thead><tr>'+cabecalho.map(s=>'<th scope="col">'+E(s)+'</th>').join('')+'</tr></thead><tbody>'+linhas.join('')+'</tbody></table></div></details>';
+ const cabecalho=['Indicador','Responsável ou município','Valor','Período','Situação no ciclo'];
+ const linhas=f.rows.flatMap(r=>{
+  const valores=r.atualizacao?[...r.resultados,r.atualizacao]:r.resultados;
+  return valores.map(v=>'<tr><th scope="row">'+E(r.nome)+'</th><td>'+E(v.ator)+'</td><td>'+(v.valor==null?'—':E(fmt(v.valor)+(v.unidade==='%'?'%':' '+v.unidade)))+'</td><td>'+E(v.periodo||'—')+'</td><td>'+E(v.estado)+'</td></tr>');
+ });
+ return '<details class="chart-values"><summary>Consultar resultados por responsável</summary><div class="table-wrap list" tabindex="0"><table><caption>Situação e período dos resultados dos indicadores</caption><thead><tr>'+cabecalho.map(s=>'<th scope="col">'+E(s)+'</th>').join('')+'</tr></thead><tbody>'+linhas.join('')+'</tbody></table></div></details>';
 }
 function graficoPainel(f,modo=S.mode){
  exportaveis.set(f.id,[f,modo]);const g=Graficos.render(f,modo);
@@ -304,10 +307,19 @@ function figuraCobertura(f){
   const row=linha(codigo,rotulosCobertura[codigo],atores);
   return codigo==='A4_FISC'?[row,linha(codigo,'A4 FEAM · meta anual',['FEAM'])]:[row];
  });
+ // Novembro é uma atualização da mesma apuração estadual, fora do total de setembro.
+ const a5=rows.find(r=>r.codigo==='A5_INV_VEIC'),extra=f.atualizacaoA5;
+ if(extra&&a5){
+  const base=a5.resultados[0],municipios=[...new Set(extra.municipios)].map(id=>db.municipios[id]);
+  const n=municipios.length,d=base.denominador||names.length;
+  const lista=municipios.slice(0,-1).join(', ')+' e '+municipios.at(-1);
+  a5.atualizacao={ator:base.ator,periodo:extra.periodo,rotulo:extra.rotulo,estado:'Atualização após o 3º ciclo',
+   valor:100*n/d,unidade:'%',numerador:n,denominador:d,detalhe:'A5 · Inventários concluídos até novembro em '+lista+'.'};
+ }
  const x=RT3.institucional,comAuto=x.prioridades.filter(r=>r.autos).length,total=x.prioridades.length;
  const feam=total?'FEAM · '+comAuto+' de '+total+' alvos com vistoria concluída até 30/09 e auto disponível ('+fmt(100*comAuto/total)+'%). Meta anual em validação.':'';
  return {id:f.id,titulo:f.titulo,tipo:f.tipo,sub:f.sub,unidade:f.unidade,
-  abas:'Fichas de apuração dos responsáveis · 2º e 3º ciclos; séries anuais; registros da FEAM',
+  abas:f.abas+(extra?' · '+extra.fonte:''),
   cats:situacoesCobertura,rows,nota:feam};
 }
 function coberturaDoRecorte(){

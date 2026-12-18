@@ -18,6 +18,10 @@ A base M81 de 03/12/2026 reúne 195 itens (80 ações municipais e 115 subaçõe
 
 O 3º ciclo considera os resultados até 30/09/2026. Dos 80 registros aplicáveis, 38 foram apurados no trimestre, 28 mantiveram a referência anterior e 14 ficaram pendentes. Os 56 registros municipais incluem 36 novas apurações, seis referências anteriores e 14 pendências.
 
+A Figura 8 mostra a cobertura da Ação 5 em setembro (2 de 8 municípios) e a atualização de novembro de 2026 (4 de 8). A segunda informação não altera a contagem dos 80 registros do trimestre. A Figura 10 conserva o fechamento de setembro.
+
+Na Figura 1, os vínculos da Fundação de Parques Municipais e Zoobotânica de Belo Horizonte integram a categoria Município. A Prefeitura de Belo Horizonte responde pelas subações 8.2, 8.3 e 8.4 na contagem. As 11 atividades desses três blocos são detalhadas à parte.
+
 Na Ação 3, foram elaborados cinco dos 14 capítulos. Na Ação 5, dois dos oito municípios têm inventário veicular concluído e uma das três entregas anuais foi realizada. Na Ação 4, a FEAM tem 12 de 28 alvos prioritários com vistoria concluída e cópia do auto disponível. A meta anual está em validação. A Figura 11 mostra os dados do relatório. As Figuras 11A e 11B detalham o acumulado por órgão e as metas por ano.
 
 ## Atualizar um ciclo por planilha
