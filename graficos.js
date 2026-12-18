@@ -19,8 +19,8 @@ const Graficos = (() => {
   const dot=(x,y,r,c)=>marks.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>');
   const txt=(x,y,s,size=16,weight=400,anchor='start',fill=tinta)=>marks.push('<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+fill+'">'+esc(s)+'</text>');
   function wrap(s,max){let lines=[],last='';for(const w of String(s||'').split(/\s+/)){if(last&&last.length+w.length>max){lines.push(last);last=''}last+=(last?' ':'')+w}if(last)lines.push(last);return lines}
-  function finalizar(title,W,H){
-   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img"'+(f.anexoMunicipal?' class="anexo-municipal"':'')+' aria-label="'+esc(title)+'"><title>'+esc(title)+'</title><rect width="'+W+'" height="'+H+'" fill="white"/><g font-family="Arial, sans-serif">'+marks.join('')+'</g></svg>';
+  function finalizar(title,W,H,x=0,y=0){
+   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="'+x+' '+y+' '+W+' '+H+'" role="img"'+(f.anexoMunicipal?' class="anexo-municipal"':'')+' aria-label="'+esc(title)+'"><title>'+esc(title)+'</title><rect x="'+x+'" y="'+y+'" width="'+W+'" height="'+H+'" fill="white"/><g font-family="Arial, sans-serif">'+marks.join('')+'</g></svg>';
    return {svg,csv:gerarCsv(csv),w:W,h:H};
   }
   if(f.anexoMunicipal){
@@ -156,8 +156,16 @@ const Graficos = (() => {
      }
      add('Cobertura',r.nome,f.cats[i],v,'combinações',v,n,'','');
     }
-    txt(1034,y+6,r.resumo,15,650,'end');
-    for(const item of r.resultados||[])add('Último resultado · '+(item.periodo||'sem período'),r.nome,item.ator,item.valor,item.unidade,item.numerador,item.denominador,item.estado,'');
+    if(r.atualizacao){
+     const a=r.atualizacao;
+     txt(1034,y-3,'Set. 2026 · '+r.resumo,13.5,400,'end');
+     txt(1034,y+13,a.rotulo+' · '+fmt(a.valor)+'% · '+a.numerador+'/'+a.denominador,14.5,700,'end','#165D56');
+    }else txt(1034,y+6,r.resumo,15,650,'end');
+    const resultados=r.atualizacao?[...r.resultados,r.atualizacao]:r.resultados||[];
+    for(const item of resultados){
+     const tipo=item===r.atualizacao?'Atualização':r.atualizacao?'Fechamento':'Último resultado';
+     add(tipo+' · '+(item.periodo||'sem período'),r.nome,item.ator,item.valor,item.unidade,item.numerador,item.denominador,item.estado,'');
+    }
     y+=34;
    }
    // A linha final resume as três situações sem criar um indicador adicional.
@@ -180,6 +188,12 @@ const Graficos = (() => {
    });
    y+=65;
    if(f.nota){y+=10;for(const s of wrap(f.nota,114)){txt(49,y,s,15,400,'start',cinza);y+=21}}
+   const complemento=f.rows.find(r=>r.atualizacao)?.atualizacao;
+   if(complemento){
+    txt(49,y+1,complemento.detalhe,15,400,'start',cinza);
+    // Mesma área de impressão e margens da Figura 8 do relatório em Word.
+    return finalizar(title,1010,y+1,36,9);
+   }
   }else if(f.tipo==='fiscalizacao'){
    const cores=['#226B91','#187956','#9F501B'];
    const periodos=f.panels.map(p=>p.nome.split(' · ')[0]);

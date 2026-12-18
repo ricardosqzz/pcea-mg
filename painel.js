@@ -111,7 +111,7 @@ function conferencia(){
  return '<details class="audit-count" id="contagem"><summary>Conferir a contagem do 3º ciclo</summary><p>Consolidação das informações recebidas dos atores responsáveis por cada ação. A contagem considera os registros únicos de cada município e acompanha as atividades separadamente.</p><div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Município</th><th scope="col">Ações</th><th scope="col">Subações</th><th scope="col">Total de ações e subações</th><th scope="col">Atividades</th></tr></thead><tbody>'+linhas.map(tr).join('')+'</tbody><tfoot>'+tr(total)+'</tfoot></table></div></details>'
 }
 function atorCurto(r){
- const original=String(r.responsavel||'').trim();
+ const original=responsavelDoPlano(r);
  return original.replace(/Secretaria de Estado de Meio Ambiente e Desenvolvimento Sustentável\s*-\s*SEMAD/gi,'SEMAD')
   .replace(/Fundação Estadual do Meio Ambiente\s*-\s*FEAM/gi,'FEAM')
   .replace(/Instituto Estadual de Florestas\s*-\s*IEF/gi,'IEF')
