@@ -101,10 +101,10 @@ const Graficos = (() => {
    legend(f.cats);
    const max=Math.max(...f.values.flat().map(sum),1);
    const bound=max<8?Math.ceil(max/2)*2:Math.ceil(max/4)*4;
-   const top=y,largura=208,altura=19,passo=43;
+   const top=y,largura=f.panels.length===4?142:208,altura=19,passo=43;
    for(const [j,panel] of f.values.entries()){
-    const left=55+j*338,base=left+63;
-    txt(left,top,f.panels[j]+' · '+sum(panel.map(sum))+' itens',19,700);
+    const left=55+j*(f.panels.length===4?252:338),base=left+63;
+    txt(left,top,f.panels[j]+' · '+sum(panel.map(sum))+' itens',f.panels.length===4?16:19,700);
     for(const [i,vs] of panel.entries()){
      const topo=top+passo*(i+1)-16,centro=topo+altura/2;
      txt(left,centro+5,f.years[i],14);
@@ -269,7 +269,7 @@ const Graficos = (() => {
    for(const s of wrap(f.nota,111)){txt(49,y,s,15,400,'start',cinza);y+=21}
   }else if(f.tipo==='barras'||f.tipo==='poluentes'){
    const group=f.tipo==='poluentes';if(group)legend(f.cats);
-   const panels=group?[{nome:'',rows:f.rows.flatMap(r=>r.vs.map((p,i)=>({nome:r.nome,serie:f.cats[i],v:p.v>0?p.v:null,bruto:p.v,estado:p.v==null?'Sem série':p.v<=0?'Sem meta positiva':'',estacao:p.estacao,cor:color(f.cats[i],i)})))}]:f.panels;
+   const panels=group?[{nome:'',rows:f.rows.flatMap(r=>r.vs.map((p,i)=>({nome:r.nome,serie:f.cats[i],v:p.v>0?p.v:null,bruto:p.v,estado:p.v==null?'Sem série':p.v<=0?'Sem meta positiva':'',estacao:p.estacao,mantido:p.mantido,ano:p.ano,cor:color(f.cats[i],i)})))}]:f.panels;
    if(panels.some(p=>p.rows.some(r=>r.mantido&&Number.isFinite(r.v))))legendaCentral([['Sem nova apuração',corMantido]]);
    const pc=f.unidade==='%';
    const valorMaximo=rows=>Math.max(1,...rows.map(r=>Math.abs(r.v||0)));
@@ -283,7 +283,7 @@ const Graficos = (() => {
     for(const r of p.rows){const h=group?21:(panels.length>1?27:42);if(!group||r.nome!==prev)txt(48,y+2,r.nome,group?15:16);if(group)txt(294,y+2,r.serie,13,400,'end',cinza);
      line(left,y-12,left,y+5);if(r.v!=null&&r.v!==0)rect(left,y-12,Math.abs(r.v)*width/max,group?12:16,r.mantido?corMantido:r.cor||azul,r.mantido?'Sem nova apuração':r.observacao);
      if(r.v===0&&r.mantido)dot(left,y-4,4,corMantido);
-     txt(left+(r.v==null?0:Math.abs(r.v)*width/max)+8,y+2,statusText(r),group?14:15,r.v==null?400:700,'start',r.v==null?cinza:tinta);add(p.nome,r.nome,r.serie||'',group?r.bruto:r.v,r.unidade||f.unidade,r.n,r.d,r.mantido?'Sem nova apuração':r.estado||'',r.estacao);prev=r.nome;y+=h}
+     txt(left+(r.v==null?0:Math.abs(r.v)*width/max)+8,y+2,statusText(r),group?14:15,r.v==null?400:700,'start',r.v==null?cinza:tinta);add(r.ano||p.nome,r.nome,r.serie||'',group?r.bruto:r.v,r.unidade||f.unidade,r.n,r.d,r.mantido?'Sem nova apuração':r.estado||'',r.estacao);prev=r.nome;y+=h}
     axis(left,width,max,pc);y+=57}
   }else if(f.tipo==='linhas'){
    const left=92,right=1020,top=y+6,height=300,base=top+height;

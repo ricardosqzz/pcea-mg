@@ -23,9 +23,12 @@ SITUACOES = {
     "concluido": "CONCLUÍDO",
     "em definicao": "EM DEFINIÇÃO",
     "atrasado": "ATRASADO",
+    "iniciado": "INICIADO",
+    "paralisado": "PARALISADO",
 }
 QUALIFICACOES = {
     "apurado": "Apurado",
+    "sem nova apuracao": "Sem nova apuração",
     "preliminar": "Preliminar",
     "sem resposta": "Sem resposta",
     "nao aplicavel": "Não aplicável",
@@ -44,7 +47,7 @@ def chave(valor):
     )
 
 
-def linhas(wb, nome, campos):
+def linhas(wb, nome, campos, max_row=None):
     if nome not in wb:
         raise ValueError(f"aba ausente: {nome}")
     sheet = wb[nome]
@@ -52,13 +55,20 @@ def linhas(wb, nome, campos):
     cabecalho = tuple(texto(c.value) for c in primeira)
     if cabecalho != campos:
         raise ValueError(f"aba {nome}: os cabeçalhos devem ser {', '.join(campos)}.")
-    for numero, row in enumerate(sheet.iter_rows(min_row=2, max_col=len(campos)), 2):
+    for numero, row in enumerate(sheet.iter_rows(min_row=2, max_row=max_row, max_col=len(campos)), 2):
         if not any(texto(c.value) for c in row):
             continue
         local = f"{nome}, linha {numero}"
         if any(c.data_type == "f" for c in row):
             raise ValueError(f"{local}: cole o resultado da fórmula como valor.")
         yield local, dict(zip(campos, row))
+
+
+def campos_opcionais(wb, aba, obrigatorios, extras):
+    if aba not in wb:
+        raise ValueError(f"aba ausente: {aba}")
+    linha = next(wb[aba].iter_rows(max_row=1, max_col=len(obrigatorios)+len(extras), values_only=True))
+    return obrigatorios + extras if tuple(map(texto, linha[len(obrigatorios):])) == extras else obrigatorios
 
 
 def valor(row, campo):
@@ -134,7 +144,8 @@ def escolha(v, opcoes, nome, local):
 
 
 def ler_ciclo(wb):
-    registros = list(linhas(wb, "Ciclo", CICLO))
+    campos = campos_opcionais(wb, "Ciclo", CICLO, ("", "A5 concluídos no ano", "A5 previstos no ano"))
+    registros = list(linhas(wb, "Ciclo", campos, max_row=3 if len(campos)>4 else None))
     if len(registros) != 1:
         raise ValueError("aba Ciclo: use uma única linha para identificar o ciclo.")
     local, row = registros[0]
@@ -143,13 +154,20 @@ def ler_ciclo(wb):
     fim = exigir(data_iso(valor(row, "Fim"), "Fim", local), "Fim", local)
     if fim < inicio:
         raise ValueError(f"{local}: o fim deve ocorrer a partir da data de início.")
-    return {"id": n, "nome": campo(row, "Nome") or "Acompanhamento",
-            "inicio": inicio, "fim": fim}
+    ciclo = {"id": n, "nome": campo(row, "Nome") or "Acompanhamento",
+             "inicio": inicio, "fim": fim}
+    if "A5 previstos no ano" in row:
+        a, b = valor(row, "A5 concluídos no ano"), valor(row, "A5 previstos no ano")
+        if texto(a) or texto(b):
+            ciclo["metaA5"] = {"n": inteiro(a, 0, 9999, "concluídos", local),
+                               "d": inteiro(b, 1, 9999, "previstos", local)}
+    return ciclo
 
 
 def ler_execucao(wb, ciclo, municipios, aliases):
     itens, atividades = {}, {}
-    for local, row in linhas(wb, "Execução", EXECUCAO):
+    campos = campos_opcionais(wb, "Execução", EXECUCAO, ("Eixo", "Fonte emissora"))
+    for local, row in linhas(wb, "Execução", campos):
         municipio = escolha(campo(row, "Município"), aliases, "Município", local)
         acao = inteiro(valor(row, "Ação"), 1, 10, "Ação", local)
         sub = campo(row, "Subação")
@@ -178,6 +196,8 @@ def ler_execucao(wb, ciclo, municipios, aliases):
             parent_id = item_id
         else:
             conjunto = itens
+            if "Eixo" in row:
+                comum.update(eixo=campo(row, "Eixo"), fonte_emissora=campo(row, "Fonte emissora"))
             comum.update(kind="item", nome=descricao, situacao_item=situacao)
             parent_id = f"{base_id}|acao" if sub else None
         if registro_id in conjunto:
@@ -197,7 +217,8 @@ def ler_execucao(wb, ciclo, municipios, aliases):
 def ler_indicadores(wb, ciclo, municipios, aliases, catalogo):
     atores = {**aliases, chave("SEMAD-MG"): "SEMAD-MG", chave("FEAM"): "FEAM"}
     existentes = {}
-    for local, row in linhas(wb, "Indicadores", INDICADORES):
+    campos = campos_opcionais(wb, "Indicadores", INDICADORES, ("Estação",))
+    for local, row in linhas(wb, "Indicadores", campos):
         ator = escolha(campo(row, "Abrangência"), atores, "Abrangência", local)
         codigo = campo(row, "Indicador").upper()
         if codigo not in catalogo:
@@ -211,6 +232,25 @@ def ler_indicadores(wb, ciclo, municipios, aliases, catalogo):
         d = numero(row["Denominador"], "Denominador", local)
         if (n is None) != (d is None) or (n is not None and (n < 0 or d <= 0)):
             raise ValueError(f"{local}: informe numerador e denominador em conjunto, com denominador positivo.")
+        if codigo.startswith("A9_") and resultado is not None and "Estação" in row:
+            ano = campo(row, "Período")
+            if not re.fullmatch(r"20\d{2}", ano) or ano > ciclo["fim"][:4]:
+                raise ValueError(f"{local}: informe o ano de referência em Período.")
+        if n is not None:
+            if cat["unidade"] != "%" or not n.is_integer() or not d.is_integer() or n > d:
+                raise ValueError(f"{local}: confira os totais da apuração percentual.")
+            if (codigo == "A3_MANUAL" and d != 14) or (codigo == "A5_INV_VEIC" and d != 8):
+                raise ValueError(f"{local}: confira o total de capítulos (14) ou municípios (8).")
+            calculado = 100 * n / d
+            if resultado is not None and abs(resultado - calculado) > 0.051:
+                raise ValueError(f"{local}: o percentual não corresponde a {int(n)}/{int(d)}.")
+            resultado = calculado
+        if resultado is not None:
+            if cat["unidade"] == "%":
+                if resultado > 100 or (resultado < 0 and not codigo.startswith("A9_")):
+                    raise ValueError(f"{local}: confira o percentual informado.")
+            elif resultado < 0 or not resultado.is_integer():
+                raise ValueError(f"{local}: informe uma contagem inteira não negativa.")
         situacao = campo(row, "Situação") or ("Apurado" if resultado is not None else "Sem resultado informado")
         qualificacao = escolha(situacao, QUALIFICACOES, "Situação", local)
         if (resultado is None) == (qualificacao in ("Apurado", "Preliminar")):
@@ -224,10 +264,43 @@ def ler_indicadores(wb, ciclo, municipios, aliases, catalogo):
             "acao_id": int(cat["acao"].split()[-1]), "codigo": codigo,
             "indicador": cat["indicador"], "unidade": cat["unidade"], "valor": resultado,
             "numerador": n, "denominador": d, "qualificacao": qualificacao,
+            "estacao": campo(row, "Estação") if "Estação" in row else "",
             "periodo": campo(row, "Período") or f'{ciclo["inicio"]} a {ciclo["fim"]}',
             "arquivo": campo(row, "Fonte") or f'Planilha do {ciclo["id"]}º ciclo',
         }
     return list(existentes.values())
+
+
+def ler_fiscalizacao(wb, aliases):
+    if "Fiscalização" not in wb:
+        return {}
+    campos = ("Município", "Lista local", "Só prefeitura", "Só FEAM", "Ambos",
+              "Autos válidos", "Lista FEAM", "Meta 2026", "Meta 2027", "Fonte")
+    resultados = {}
+    vistos = set()
+    for local, row in linhas(wb, "Fiscalização", campos, max_row=9):
+        m = escolha(campo(row, "Município"), aliases, "Município", local)
+        if m in vistos:
+            raise ValueError(f"{local}: município repetido.")
+        vistos.add(m)
+        dados = {}
+        for nome, grupo in (("local", campos[1:5]), ("estadual", campos[5:7])):
+            if not any(campo(row, k) for k in grupo):
+                continue
+            numeros = [inteiro(valor(row, k), 0, 999999, k, local) for k in grupo]
+            d, n = (numeros[0], sum(numeros[1:])) if nome == "local" else numeros[::-1]
+            if not d or n > d:
+                raise ValueError(f"{local}: confira o total de alvos únicos e o tamanho da lista.")
+            dados[nome] = {"n": n, "d": d}
+            if nome == "local":
+                dados[nome]["vs"] = numeros[1:]
+        for k in campos[7:9]:
+            if campo(row, k):
+                dados[k[-4:]] = inteiro(valor(row, k), 0, 999999, k, local)
+        if dados:
+            dados["fonte"] = campo(row, "Fonte")
+            resultados[m] = dados
+    return resultados
 
 
 def consolidar(entrada, base):
@@ -241,8 +314,14 @@ def consolidar(entrada, base):
             try:
                 ciclo = ler_ciclo(wb)
                 id_ = ciclo["id"]
+                if ciclo["inicio"] <= "2026-09-30":
+                    raise ValueError("a data inicial deve ser posterior ao fechamento de setembro de 2026.")
+                ciclo["fiscalizacao"] = ler_fiscalizacao(wb, aliases)
                 if id_ in ciclos:
                     raise ValueError(f"há mais de uma planilha para o ciclo {id_}.")
+                modelo = entrada.parent / "modelo-ciclo.xlsx"
+                if modelo.exists() and modelo.read_bytes() == arquivo.read_bytes():
+                    raise ValueError("o modelo foi enviado sem alterações. Preencha o ciclo antes de publicar.")
                 linhas_ciclo = ler_execucao(wb, id_, municipios, aliases)
                 linhas_ciclo += ler_indicadores(wb, ciclo, municipios, aliases, catalogo)
                 if not linhas_ciclo:
@@ -253,7 +332,11 @@ def consolidar(entrada, base):
                 wb.close()
         except (OSError, ValueError) as exc:
             raise SystemExit(f"{arquivo.name}: {exc}") from exc
-    return {"ciclos": sorted(ciclos.values(), key=lambda c: c["id"]), "registros": registros}
+    ordem = sorted(ciclos.values(), key=lambda c: c["id"])
+    for anterior, atual in zip(ordem, ordem[1:]):
+        if atual["inicio"] <= anterior["fim"]:
+            raise SystemExit(f"Os períodos dos ciclos {anterior['id']} e {atual['id']} se sobrepõem.")
+    return {"ciclos": ordem, "registros": registros}
 
 
 def main():
