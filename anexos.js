@@ -1,4 +1,4 @@
-/* Anexos I a VIII. Totais importados não atribuem fiscalizações a empresas. */
+/* A lista de fiscalização da Ação 4 é independente dos gráficos de prazos. */
 const AnexosMunicipais=(()=>{
  // Devolutiva de Contagem, Ofício PMC/SEMAM/DFMA 142/2026 e ficha de São José da Lapa.
  // Para vistorias repetidas, exibir os autos ou a última data comprovada até 30/09.
@@ -19,20 +19,6 @@ const AnexosMunicipais=(()=>{
   'MPC Industria e Comércio':'MPC Indústria e Comércio',
   'Sapporo Industria e Comércio':'Sapporo Indústria e Comércio'
  };
- function preparar(f,ciclo){
-  if(f.tipo!=='prazos'||!f.id.startsWith('anexo_'))return f;
-  const locais=dadosFiscalizacao(ciclo,'local');
-  const base=locais[1].rows.find(r=>r.nome===f.sub);
-  if(!base||!RT3.institucional.empreendimentosFiscalizacao[base.municipio])return f;
-  const m=base.municipio;
-  const atual=ciclo>3?['local','estadual'].map(grupo=>{
-   const painel=(grupo==='local'?locais:dadosFiscalizacao(ciclo,grupo)).at(-1);
-   return {...painel.rows.find(r=>r.municipio===m),periodo:painel.nome};
-  }):[];
-  return {...f,titulo:'Execução do plano e fiscalização',unidade:'itens e empreendimentos',
-   anexoMunicipal:{m,base,atual},abas:f.abas+' · Ação 4 · listas municipais e autos da FEAM',
-   nota:'Relação nominal até 30/09/2026. Cada empreendimento conta uma vez na lista municipal.'};
- }
  function empreendimentos(m){
   const inst=RT3.institucional;
   const autos=new Set(inst.autos.map(a=>a.numero.split('/')[0]));
@@ -42,14 +28,16 @@ const AnexosMunicipais=(()=>{
    return {nome:apelidos[nome]||nome,local,feam:af.length?'AF '+af.join(' e '):'--'};
   });
  }
- const azul='#173952',verde='#126B62',tinta='#19394B',cinza='#476173';
- const suave='#EEF4F7',linha='#C5D5DC',claro='#E4F2EF',alternado='#F3F7F9';
+ const verde='#126B62',tinta='#19394B',cinza='#476173';
+ const suave='#EEF4F7',linha='#C5D5DC';
  const cores=['#458843','#317FAE','#BDC5CA','#DEB557','#BE5552'];
- function prazos(f,fim,{rect,txt,add,sum}){
-  txt(6,24,'Ações e subações por ano previsto de conclusão',23,700);
+ function desenhar(f,{rect,txt,add,sum}){
+  txt(6,29,f.sub,26,700);
+  txt(6,55,f.titulo,18,400,'start',cinza);
   const extras=f.cats.length>5;
-  const legenda=extras?f.cats.map((_,i)=>i*1200/f.cats.length):[616,724,866.25,989,1116.25];
-  const alto=extras?28:0;
+  const legenda=extras?f.cats.map((_,i)=>6+i*1190/f.cats.length):[611,719,861,984,1111];
+  const alto=extras?62:32;
+  const fim=145+alto+42*(f.years.length-1);
   for(const [i,nome] of f.cats.entries()){
    const xLegenda=legenda[i];
    rect(xLegenda,11+alto,13,13,cores[i]||cinza);
@@ -86,68 +74,7 @@ const AnexosMunicipais=(()=>{
     txt(pos+6,y+5,total,15,700,'start',total?tinta:'#718696');
    });
   });
+  return {w:1200,h:fim};
  }
- function listaNominal(itens,topo,dupla,passo,{rect,txt}){
-  // Os nomes mais extensos ocupam duas linhas, sem encurtar a razão social.
-  const quebras={
-   "Silvania Cristina de Faria D' Paula Transportadora":["Silvania Cristina de Faria D' Paula","Transportadora"],
-   'SCOF - Serviços Complem. de Operações Ferroviárias':['SCOF - Serviços Complem. de','Operações Ferroviárias'],
-   'Loteamento Plan Park Nova Conceição – Fase II':['Loteamento Plan Park Nova Conceição','– Fase II'],
-   'Santin Equipamentos Transportes Importação e Exportação Ltda.':['Santin Equipamentos Transportes','Importação e Exportação Ltda.']
-  };
-  const colunas=dupla?2:1,linhas=Math.ceil(itens.length/colunas);
-  const largura=dupla?591:1200,centros=dupla?[401,531]:[748,1048];
-  for(let col=0;col<colunas;col++){
-   const x=col*(largura+18);
-   rect(x,topo,largura,32,suave);
-   txt(x+12,topo+22,'Empreendimento',17,700);
-   txt(x+centros[0],topo+22,'Prefeitura',16,700,'middle');
-   txt(x+centros[1],topo+22,'FEAM',16,700,'middle');
-   const grupo=itens.slice(col*linhas,(col+1)*linhas);
-   grupo.forEach(({nome,local,feam},i)=>{
-    const y=topo+32+passo*i,base=y+passo/2+5.5;
-    if(i%2)rect(x,y,largura,passo,alternado);
-    const partes=dupla&&quebras[nome]||[nome];
-    partes.forEach((s,j)=>txt(x+12,base+(j-(partes.length-1)/2)*16,s,dupla?15.5:17,400,'start',tinta));
-    [local,feam].forEach((s,k)=>{
-     const tam=dupla?(s.length>12?14:15):17;
-     txt(x+centros[k],base,s,tam,s==='--'?400:700,'middle',s==='--'?cinza:k?verde:'#195E8A');
-    });
-   });
-   rect(x,topo+32+grupo.length*passo,largura,1,linha);
-  }
- }
- function desenhar(f,caneta){
-  const {rect,txt,add}=caneta;
-  const {m,base,atual}=f.anexoMunicipal,lista=empreendimentos(m);
-  const dupla=lista.length>11;
-  const linhas=Math.max(1,Math.ceil(lista.length/(dupla?2:1)));
-  const passo=dupla?36:linhas>6?27:49;
-  const fim=Math.max(145+19*(f.years.length-1),Math.min(416,620-linhas*passo))+(f.cats.length>5?28:0);
-  const topo=fim+(atual.length?52:0);
-  prazos(f,fim,caneta);
-  if(atual.length){
-   rect(0,fim,1200,45,claro);
-   txt(12,fim+29,'Ação 4 · '+atual[0].periodo,17,700);
-   atual.forEach((r,i)=>{
-    const nome=i?'Lista da FEAM':'Lista municipal';
-    const v=r.d?r.n+'/'+r.d+(r.mantido?' · Sem nova apuração':''):'--';
-    txt(i?786:380,fim+29,nome+' · '+v,16,700,'start',verde);
-    add(r.periodo,nome,'Ação 4',r.n,'empreendimentos',r.n,r.d,r.estado,'');
-   });
-  }
-  rect(0,topo,1200,42,azul);
-  const titulo=atual.length?'Ação 4   |   Relação nominal do 3º ciclo':'Ação 4   |   Fiscalização de empreendimentos';
-  txt(14,topo+28,titulo,20,700,'start','white');
-  txt(1185,topo+28,f.sub+'    •    Até 30/09/2026',17,700,'end','white');
-  listaNominal(lista.length?lista:[{nome:'--',local:'--',feam:'--'}],topo+42,dupla,passo,caneta);
-  const periodo='Ação 4 · até 30/09/2026';
-  add(periodo,f.sub,'Acumulado municipal sem duplicidade',base.n,'empreendimentos',base.n,base.d,'','');
-  for(const {nome,local,feam} of lista){
-   const confirmado=local!=='--'||feam!=='--';
-   add(periodo,nome,'Lista nominal',confirmado?1:'','empreendimento','','','','',local,feam);
-  }
-  return {w:1200,h:topo+75+linhas*passo};
- }
- return {preparar,desenhar,empreendimentos};
+ return {desenhar,empreendimentos};
 })();
