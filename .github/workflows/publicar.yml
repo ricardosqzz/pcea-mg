@@ -26,10 +26,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install openpyxl==3.1.5
+      - name: Testar importação sem publicar dados de exemplo
+        run: python scripts/verificar_modelo.py
       - name: Montar site
         run: |
           mkdir _site
-          cp .nojekyll index.html admin.html painel.css painel.js carregar.js revisoes.js relatorio_ui.js rt3_dados.js graficos.js exportar.js admin.js tema.js dados.json.gz edicoes.json modelo-ciclo.xlsx _site/
+          cp .nojekyll index.html admin.html painel.css painel.js ciclos.js carregar.js revisoes.js relatorio_ui.js rt3_dados.js graficos.js exportar.js admin.js tema.js dados.json.gz edicoes.json modelo-ciclo.xlsx _site/
           python scripts/importar_ciclos.py --saida _site/ciclos_importados.json
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

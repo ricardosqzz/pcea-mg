@@ -22,7 +22,7 @@ Na Ação 3, foram elaborados cinco dos 14 capítulos. Na Ação 5, dois dos oit
 
 ## Atualizar um ciclo por planilha
 
-1. Baixe [o modelo Excel](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx) e preencha **Ciclo**, **Execução** e **Indicadores**. Use uma planilha por ciclo a partir do 4º. Preencha apenas os registros daquele ciclo e mantenha cada município, ação, subação e número de atividade estável ao reenviar a planilha.
+1. Baixe [o modelo do 4º ciclo](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx?v=4). A aba **Ciclo** identifica o período de 01/10 a 31/12/2026 e a meta anual da Ação 5. Confira as [instruções de preenchimento](./ciclos).
 2. Na [pasta ciclos](./ciclos), use **Add file → Upload files**. Envie o arquivo `.xlsx`, por exemplo `ciclo-04.xlsx`. Para corrigir uma planilha anterior, use o mesmo nome.
 3. Para revisar antes da publicação, envie para uma nova branch, abra um pull request e aguarde **Validar planilhas e montar painel** na aba **Checks**. Incorpore o pull request na `main` após a validação. A aba **Actions** acompanha a publicação. Se houver erro, consulte o arquivo, a aba e a linha informados no registro do workflow.
 4. Escolha o novo ciclo no seletor do painel para consultar as ações, os indicadores e o calendário. Valores históricos mantidos aparecem como **Sem nova apuração**.
@@ -52,4 +52,4 @@ A sincronização para o Power BI está disponível na pasta institucional em `S
 
 ## Comparação e exportação
 
-Na aba **Comparativo**, escolha a dimensão para ver os ciclos 1, 2 e 3 lado a lado. As opções incluem sete figuras gerais e o cronograma de cada um dos oito municípios. As composições admitem rosca e barras. Use PNG, SVG ou CSV para exportar a seleção. Em **Figuras do relatório**, o botão de download reúne as 17 figuras e os 11 anexos. O manifesto do ZIP registra o recorte, as fontes e os critérios de cada figura. O painel de novos ciclos gera os gráficos dos recortes cadastrados. O Comparativo geral e a galeria do relatório têm recortes definidos para os ciclos 1 a 3.
+A aba **Comparativo** exibe até quatro ciclos lado a lado. Escolha um ciclo anterior no seletor para consultar o recorte histórico. Em **Figuras do relatório**, o pacote ZIP acompanha o ciclo selecionado e reúne 17 figuras, dois gráficos complementares da Ação 4 e 11 anexos. A exportação inclui PNG, SVG, CSV e um manifesto com as datas de referência. Os gráficos dos ciclos importados usam os dados das planilhas. O 3º ciclo conserva as figuras e as listas nominais do relatório consolidado.

@@ -201,7 +201,7 @@ const painelElaboracaoManual=RT3.figuras.find(f=>f.id==='figura_10').panels.find
 const entregaAtualManual=painelElaboracaoManual.rows.at(-1);
 const legendaEntregaManual=entregaAtualManual.n+' de '+entregaAtualManual.d+' capítulos · '+entregaAtualManual.nome.toLowerCase();
 function cartoesIndicadores(codes,raw){
- const cobertura=S.c===3?coberturaDoRecorte():[];
+ const cobertura=S.c>=3?coberturaDoRecorte():[];
  let h='';
  for(const nivel of [...new Set(codes.map(c=>c.nivel_apuracao))]){
   const grupo=codes.filter(c=>c.nivel_apuracao===nivel);
@@ -213,7 +213,7 @@ function cartoesIndicadores(codes,raw){
    const completo=rs.length===1&&rs[0].qualificacao==='100% apurado';
    let valor=manualAtual?fmt(entregaAtualManual.v)+'%':completo?'100% apurado':rs.length===1&&nums.length?fmt(nums[0].valor)+' '+(nums[0].unidade||''):rs.length?nums.length+'/'+rs.length:'Sem ficha';
    let periodo=referencia?'Sem nova apuração':rs.length===1&&rs[0].qualificacao?situacaoNoGrafico(rs[0].qualificacao):'Fichas com valor';
-   if(S.c===3&&nivel!=='Estadual'){
+   if(S.c>=3&&nivel!=='Estadual'){
     const atuais=cobertura.filter(a=>a.codigo===id&&a.ator!=='FEAM');
     const novas=atuais.filter(a=>a.situacao===0).length,anteriores=atuais.filter(a=>a.situacao===1).length;
     if(atuais.length>1){
@@ -308,6 +308,7 @@ function figuraCobertura(f){
   cats:situacoesCobertura,rows,nota:feam};
 }
 function coberturaDoRecorte(){
+ if(S.c>3)return apuracaoDoCiclo(S.c,S.m,S.a,S.ind);
  const base=RT3.figuras.find(f=>f.id==='figura_08');
  return figuraCobertura(base).rows
   .filter(r=>(!S.ind||r.codigo===S.ind)&&(!S.a||r.codigo.startsWith('A'+S.a+'_')))
@@ -318,6 +319,10 @@ function identificarAcoesPrincipais(figura){
  return figura.id==='figura_02'?{...figura,cats:rotulosAcoesPrincipais}:figura;
 }
 function figurasDoRelatorio(){
+ const fonte=figurasTerceiroCiclo();
+ return S.c>3?figurasNovas(fonte,S.c):fonte;
+}
+function figurasTerceiroCiclo(){
  return RT3.figuras.flatMap(f=>{
   if(f.id==='figura_08')return figuraCobertura(f);
   if(f.id==='figura_11')return [figuraFiscalizacaoRelatorio(),figuraFiscalizacao(),figuraMetasFiscalizacao()];
@@ -333,10 +338,29 @@ function dashboardIndicadores(rows){
  const municipais=rows.filter(r=>indicadoresMunicipais.includes(r.codigo)&&db.municipios[r.municipio_id]);
  const informados=municipais.filter(r=>typeof ('valor_periodo' in r?r.valor_periodo:r.valor)==='number');
  let h=municipais.length?'<div class="ind-kpis">'+kpi(informados.length+'/'+municipais.length,'Resultados municipais informados no período')+kpi(municipais.length-informados.length,'Sem valor informado no período')+'</div>':'';
- if(S.c===3&&municipais.length){
+ if(S.c>=3&&municipais.length){
   const itens=coberturaDoRecorte().filter(r=>indicadoresMunicipais.includes(r.codigo)&&r.ator!=='FEAM');
   const totais=situacoesCobertura.map((_,i)=>itens.filter(r=>r.situacao===i).length);
   h='<div class="ind-kpis">'+kpi(totais[0]+'/'+itens.length,'Apurações municipais no trimestre')+kpi(totais[1],'Resultados municipais anteriores')+kpi(totais[2],'Pendências municipais')+'</div>';
+ }
+ if(S.c>3&&S.ind){
+  const figuras=figurasTerceiroCiclo();
+  const box=f=>'<section class="box">'+graficoPainel(f)+'</section>';
+  if(S.ind==='A4_FISC'){
+   const [municipal,acumulado,metas]=fiscaisNovos(S.c,figuras,S.m);
+   return h+box(municipal)+graficoFiscalizacao(acumulado)+box(metas)+'<button type="button" data-abrir-feam>Consultar cobertura da FEAM ›</button>';
+  }
+  if(indicadoresMunicipais.includes(S.ind)){
+   const f=figuras.find(f=>indicadoresDasFiguras[f.id]===S.ind);
+   return h+box({...f,panels:paineisNovos(S.ind,S.c,S.m),nota:''});
+  }
+  if(S.ind.startsWith('A9_')){
+   const id={A9_MP10:'anexo_IX',A9_MP25:'anexo_X',A9_O3:'anexo_XI'}[S.ind];
+   const serie=serieAnual(figuras.find(f=>f.id===id),S.c);
+   return h+box({...serie,rows:serie.rows.filter(r=>!S.m||r.nome===db.municipios[S.m])});
+  }
+  const estaduais=institucionais(S.c,figuras.find(f=>f.id==='figura_10'));
+  return h+box({...estaduais,sub:'Posição em '+dataBR(fichaCiclo(S.c).fim),panels:estaduais.panels.filter(p=>p.codigo===S.ind),nota:''});
  }
  if(S.ind==='A4_FISC'&&S.c===3)h+='<section class="box">'+graficoPainel(figuraFiscalizacaoRelatorio(S.m))+'</section>';
  if(S.ind==='A4_FISC'&&[2,3].includes(S.c))return h+graficoFiscalizacao()+(S.c===3?'<section class="box">'+graficoPainel(figuraMetasFiscalizacao(S.m))+'</section>'+quadroFiscalizacao()+listasFiscalizacao(S.m):'');
@@ -348,8 +372,12 @@ function dashboardIndicadores(rows){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-indicador]');if(b){S.ind=b.dataset.indicador;render();focusRegistro('data-indicador',S.ind)}});
 let comparacao='figura_05', comparacaoModo='Rosca';
 function comparativo(){
- const figuras=RT3.figuras.filter(f=>['composicao','prazos'].includes(f.tipo)&&f.panels.length===3).map(identificarAcoesPrincipais);
+ const figuras=figurasDoRelatorio().filter(f=>['composicao','prazos'].includes(f.tipo));
  const avanco={id:'avanco_ciclos',tipo:'barras',titulo:'Itens com avanço na implementação',sub:'Consolidado dos oito municípios',unidade:'%',panels:[{nome:'',rows:db.metricas.filter(m=>m.ciclo_id<=3).map(m=>({nome:m.ciclo_id+'º ciclo',v:100*m.com_avanco/m.total_itens,n:m.com_avanco,d:m.total_itens}))}]};
+ for(const c of ateCiclo(S.c)){
+  const itens=dadosDoPlano(c.id),d=itens.length,n=itens.filter(r=>['Concluído','Em andamento'].includes(r.estado)).length;
+  avanco.panels[0].rows.push({nome:c.id+'º ciclo',v:d?100*n/d:null,n,d});
+ }
  figuras.unshift(avanco);
  const f=figuras.find(x=>x.id===comparacao);
  const opcoes=figuras.map(x=>[x.id,x.titulo+(x.tipo==='prazos'?' · '+x.sub:'')]);
@@ -365,7 +393,7 @@ function galeria(){
  const opcoes=grupos.flatMap(([grupo,registros])=>registros.map(x=>[x.id,titulo(x),grupo]));
  const select='<label class="gallery-select">Selecionar figura ou anexo<select id="figuraRT">'+grupos.map(([grupo,registros])=>'<optgroup label="'+E(grupo)+'">'+registros.map(x=>opt(x.id,titulo(x),f.id)).join('')+'</optgroup>').join('')+'</select></label>';
  const passo=(x,dir,rotulo)=>'<button type="button" data-passo="'+dir+'"'+(x?' data-figura="'+E(x.id)+'"':' disabled')+'>'+rotulo+'</button>';
- $('body').innerHTML='<div class="picker-layout gallery-layout">'+navegacao('Figuras e anexos','figura',f.id,opcoes)+'<section class="box gallery-content">'+select+'<div class="between"><h2>'+E(nome(f))+'</h2><button id="todosRT" type="button">Baixar todas (.zip)</button></div><nav class="gallery-step" aria-label="Sequência de figuras e anexos">'+passo(figuras[at-1],'anterior','‹ Anterior')+passo(figuras[at+1],'proximo','Próximo ›')+'</nav>'+(f.tipo==='fiscalizacao'?alternarGraficoFiscalizacao():f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button type="button" data-rtmodo="'+m+'" aria-pressed="'+(rtModo===m)+'" class="'+(rtModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'')+graficoPainel(f,f.tipo==='fiscalizacao'?modoFiscalizacao:rtModo)+(f.tipo==='fiscalizacao'?listasFiscalizacao():'')+'<div id="erroExport" role="status"></div></section></div>';
+ $('body').innerHTML='<div class="picker-layout gallery-layout">'+navegacao('Figuras e anexos','figura',f.id,opcoes)+'<section class="box gallery-content">'+select+'<div class="between"><h2>'+E(nome(f))+'</h2><button id="todosRT" type="button">Baixar todas (.zip)</button></div><nav class="gallery-step" aria-label="Sequência de figuras e anexos">'+passo(figuras[at-1],'anterior','‹ Anterior')+passo(figuras[at+1],'proximo','Próximo ›')+'</nav>'+(f.tipo==='fiscalizacao'?alternarGraficoFiscalizacao():f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button type="button" data-rtmodo="'+m+'" aria-pressed="'+(rtModo===m)+'" class="'+(rtModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'')+graficoPainel(f,f.tipo==='fiscalizacao'?modoFiscalizacao:rtModo)+(S.c===3&&f.tipo==='fiscalizacao'?listasFiscalizacao():'')+'<div id="erroExport" role="status"></div></section></div>';
  bind('figuraRT',id=>{rtSelecionada=id;render();$('figuraRT').focus({preventScroll:true})});
  $('todosRT').onclick=async e=>{try{await Exportacao.lote(e.currentTarget)}catch(err){$('erroExport').textContent='Não foi possível gerar o pacote. '+err.message}}
 }
