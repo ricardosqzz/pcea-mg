@@ -136,8 +136,13 @@ function listasFiscalizacao(municipio=''){
    (linhas.join('')||'<tr><td>--</td><td>--</td><td>--</td></tr>')+'</tbody></table></div>';
   return '<details class="box" '+(municipio?'open':'')+'><summary>'+E(db.municipios[id])+'</summary>'+tabela+'</details>';
  });
- return '<section class="box"><h2>Empreendimentos por município · até 30/09/2026</h2>'+blocos.join('')+'</section>';
+ const baixar='<button type="button" data-lista-fiscalizacao="'+E(municipio)+'">Baixar lista (CSV)</button>';
+ return '<section class="box"><div class="boxhead"><h2>Empreendimentos por município · até 30/09/2026</h2>'+baixar+'</div>'+blocos.join('')+'</section>';
 }
+document.addEventListener('click',e=>{
+ const botao=e.target.closest('[data-lista-fiscalizacao]');
+ if(botao)Exportacao.listaFiscalizacao(botao.dataset.listaFiscalizacao);
+});
 function tabelaOrgaosFiscalizacao(f){
  const colunas=['Recorte','Município','Só Prefeitura','Só FEAM','Ambos','Fiscalizados / lista'];
  const linhas=f.panels.flatMap(p=>p.rows.filter(r=>r.d).map(r=>'<tr><td>'+E(p.nome)+'</td><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(n=>'<td>'+n+'</td>').join('')+'<td>'+r.n+'/'+r.d+'</td></tr>'));
@@ -319,7 +324,7 @@ function identificarAcoesPrincipais(figura){
 function figurasDoRelatorio(){
  const fonte=figurasTerceiroCiclo();
  const figuras=S.c>3?figurasNovas(fonte,S.c):fonte;
- return figuras.map(f=>AnexosMunicipais.preparar(f,S.c));
+ return figuras.map(f=>f.tipo==='prazos'&&f.id.startsWith('anexo_')?{...f,anexoMunicipal:true}:f);
 }
 function figurasTerceiroCiclo(){
  return RT3.figuras.flatMap(f=>{

@@ -10,6 +10,7 @@ const Graficos = (() => {
   const [r,g,b]=c.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=0.04045?v/12.92:((v+.055)/1.055)**2.4);
   return .2126*r+.7152*g+.0722*b>.179?'#101820':'#fff'
  }
+ const gerarCsv=csv=>csv.map(r=>r.map(v=>'"'+String(v??'').replace(/\u2014/g,'-').replace(/"/g,'""')+'"').join(';')).join('\r\n');
  function render(f,modo=f.tipo==='fiscalizacao'?'Barras':'Rosca'){
   const marks=[],csv=[['painel','categoria','série','valor','unidade','numerador','denominador','situação','estação']];
   const add=(...v)=>csv.push(v);
@@ -20,12 +21,10 @@ const Graficos = (() => {
   function wrap(s,max){let lines=[],last='';for(const w of String(s||'').split(/\s+/)){if(last&&last.length+w.length>max){lines.push(last);last=''}last+=(last?' ':'')+w}if(last)lines.push(last);return lines}
   function finalizar(title,W,H){
    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img"'+(f.anexoMunicipal?' class="anexo-municipal"':'')+' aria-label="'+esc(title)+'"><title>'+esc(title)+'</title><rect width="'+W+'" height="'+H+'" fill="white"/><g font-family="Arial, sans-serif">'+marks.join('')+'</g></svg>';
-   return {svg,csv:csv.map(r=>r.map(v=>'"'+String(v??'').replace(/\u2014/g,'-').replace(/"/g,'""')+'"').join(';')).join('\r\n'),w:W,h:H};
+   return {svg,csv:gerarCsv(csv),w:W,h:H};
   }
   if(f.anexoMunicipal){
-   csv[0].push('Prefeitura','FEAM');
    const {w,h}=AnexosMunicipais.desenhar(f,{rect,txt,add,sum});
-   for(const linha of csv)if(linha.length===9)linha.push('','');
    return finalizar('Anexo '+f.id.slice(6)+' – '+f.sub+' – '+f.titulo,w,h);
   }
   const title=f.sub?f.titulo+' · '+f.sub:f.titulo;
@@ -142,12 +141,10 @@ const Graficos = (() => {
    y+=36;
    const totais=f.cats.map((_,i)=>sum(f.rows.map(r=>r.vs[i])));
    const aplicaveis=sum(totais);
-   const resumo=(aplicaveis-totais[totais.length-1])+'/'+aplicaveis+' com valor';
-   const rows=[{nome:'Total de registros aplicáveis',vs:totais,resumo},...f.rows];
-   for(const [index,r] of rows.entries()){
-    const total=index===0;
-    if(total||index%2===0)rect(44,y-15,994,31,total?'#E4EDF3':'#F4F7F8');
-    txt(51,y+6,r.nome,15,total?700:650);
+   const [apurados,anteriores,pendentes]=totais;
+   for(const [index,r] of f.rows.entries()){
+    if(index%2===0)rect(44,y-15,994,31,'#F4F7F8');
+    txt(51,y+6,r.nome,15,650);
     const n=sum(r.vs);
     let x=left;
     for(const [i,v] of r.vs.entries()){
@@ -157,15 +154,31 @@ const Graficos = (() => {
       txt(x+w/2,y+5,v,13,700,'middle',tintaRotulo(cor));
       x+=w;
      }
-     add(total?'Total':'Cobertura',r.nome,f.cats[i],v,'combinações',v,n,'','');
+     add('Cobertura',r.nome,f.cats[i],v,'combinações',v,n,'','');
     }
-    if(total){
-     txt(1034,y-2,r.resumo,14,700,'end');
-     txt(1034,y+12,totais[totais.length-1]+' pendentes',14,700,'end');
-    }else txt(1034,y+6,r.resumo,15,650,'end');
+    txt(1034,y+6,r.resumo,15,650,'end');
     for(const item of r.resultados||[])add('Último resultado · '+(item.periodo||'sem período'),r.nome,item.ator,item.valor,item.unidade,item.numerador,item.denominador,item.estado,'');
     y+=34;
    }
+   // A linha final resume as três situações sem criar um indicador adicional.
+   const total='Total geral · '+aplicaveis+' registros';
+   const comValor=apurados+anteriores;
+   const grupos=[
+    [320,apurados,f.cats[0].replace(/^Com apuração/,apurados===1?'apurado':'apurados'),'#226A5F'],
+    [603,anteriores,'sem nova apuração',corMantido],
+    [864,pendentes,pendentes===1?'pendente':'pendentes',tinta]
+   ];
+   rect(44,y-10,994,62,'#EAF1F5');
+   rect(44,y-10,254,62,tinta);
+   txt(57,y+15,total,17,700,'start','white');
+   txt(57,y+37,comValor+' com resultado',16,400,'start','white');
+   grupos.forEach(([x,n,rotulo,cor],i)=>{
+    if(i)line(x-16,y+1,x-16,y+41,'#C2D2DC');
+    txt(x,y+29,n,24,700,'start',cor);
+    txt(x+13+String(n).length*13.5,y+27,rotulo,16,650,'start',cor);
+    add('Total','Total de registros aplicáveis',f.cats[i],n,'combinações',n,aplicaveis,'','');
+   });
+   y+=65;
    if(f.nota){y+=10;for(const s of wrap(f.nota,114)){txt(49,y,s,15,400,'start',cinza);y+=21}}
   }else if(f.tipo==='fiscalizacao'){
    const cores=['#226B91','#187956','#9F501B'];
@@ -344,5 +357,5 @@ const Graficos = (() => {
   if(f.atividades)for(const a of f.atividades)add(f.sub,a.nome,'Atividade',1,'atividade',1,f.atividades.length,a.estado,'');
   return finalizar(title,W,y+10);
  }
- return {render};
+ return {render,gerarCsv};
 })();

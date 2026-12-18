@@ -35,5 +35,13 @@ const Exportacao = (() => {
    files.push(['manifest.json',utf.encode(JSON.stringify(info,null,2))]);baixar(zip(files),'PCEA_RT'+info.ciclo+'_graficos.zip')
   }finally{button.disabled=false;button.textContent=original}
  }
- return {individual,lote,manifesto,zip};
+ function listaFiscalizacao(municipio){
+  const locais=municipio?[municipio]:names;
+  const linhas=locais.flatMap(id=>AnexosMunicipais.empreendimentos(id)
+   .map(r=>[db.municipios[id],r.nome,r.local,r.feam]));
+  const csv=Graficos.gerarCsv([['Município','Empreendimento','Prefeitura','FEAM'],...linhas]);
+  const sufixo=municipio?'_'+municipio:'';
+  baixar(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'PCEA_A4_2026-09-30'+sufixo+'.csv');
+ }
+ return {individual,lote,manifesto,zip,listaFiscalizacao};
 })();
