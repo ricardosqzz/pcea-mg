@@ -45,7 +45,7 @@ const Graficos = (() => {
   }
   const legend=cats=>legendaCentral(cats.map((c,i)=>[c,color(c,i)]));
   const axis=(left,width,max,pc,xY=y)=>{line(left,xY,left+width,xY);for(let i=0;i<=4;i++){const v=max*i/4;if(!pc&&!Number.isInteger(v))continue;line(left+width*i/4,xY,left+width*i/4,xY+5);txt(left+width*i/4,xY+22,fmt(v)+(pc?'%':''),13,400,'middle',cinza)}};
-  const statusText=r=>r.estado==='100% apurado'&&r.v===100?'100% apurado'+(r.d!=null?' · '+r.n+'/'+r.d:''):r.v==null?(/pendente/i.test(r.estado||'')?'Sem atualização':r.estado||'Sem informação'):fmt(r.v,f.unidade==='%')+(f.unidade==='%'?'%':'')+(r.d!=null?' · '+r.n+'/'+r.d:'')+(r.estado==='1º semestre'?' · 1º sem.':'');
+  const statusText=r=>r.rotulo?r.rotulo:r.estado==='100% apurado'&&r.v===100?'100% apurado'+(r.d!=null?' · '+r.n+'/'+r.d:''):r.v==null?(/pendente/i.test(r.estado||'')?'Sem atualização':r.estado||'Sem informação'):fmt(r.v,f.unidade==='%')+(f.unidade==='%'?'%':'')+(r.d!=null?' · '+r.n+'/'+r.d:'')+(r.estado==='1º semestre'?' · 1º sem.':'');
   const corSituacao=(nome,i)=>f.atividades&&nome==='Não iniciado'?'#C24949':color(nome,i);
   if(f.tipo==='composicao'){
    const totals=f.values.map(sum),n=f.panels.length,compact=n===1&&modo==='Rosca';
@@ -159,12 +159,12 @@ const Graficos = (() => {
    if(f.nota){y+=10;for(const s of wrap(f.nota,114)){txt(49,y,s,15,400,'start',cinza);y+=21}}
   }else if(f.tipo==='fiscalizacao'){
    const cores=['#226B91','#187956','#9F501B'];
-   const periodos=['2º ciclo','3º ciclo','Atualização até 04/12'];
+   const periodos=f.panels.map(p=>p.nome.split(' · ')[0]);
    const rosca=modo==='Rosca';
    const porOrgao=f.cats.length>0;
    const series=porOrgao?f.cats:periodos.slice(0,f.panels.length);
    legendaCentral([...series.map((p,i)=>[p,cores[i]]),['Demais alvos','#DDE8EB']],rosca);
-   const left=240,passo=Math.min(275,(1038-left)/f.panels.length),largura=passo-21;
+   const left=240,passo=Math.min(390,(1038-left)/f.panels.length),largura=passo-21;
    const altura=rosca?78:porOrgao?53:55;
    const cinzaClaro='#DDE8EB';
    if(porOrgao)txt(53,y+5,'Município',17,700);

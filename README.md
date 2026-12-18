@@ -16,7 +16,9 @@ O seletor do gráfico alterna entre rosca e barras. Confira a unidade selecionad
 
 A base M81 de 03/12/2026 reúne 195 itens (80 ações municipais e 115 subações) e 821 atividades nas oito planilhas. Há 19 itens concluídos, 115 em andamento, 58 não iniciados e três em definição. Dos 195, 134 apresentam avanço (68,7%). As atualizações são consolidadas a partir das informações recebidas dos atores responsáveis por cada ação.
 
-Os indicadores municipais dispõem de 34 resultados em 56 combinações, incluindo seis preliminares. Belo Horizonte, Ipatinga e Timóteo têm acompanhamento estrutural atualizado e indicadores municipais sem resposta. Os gráficos municipais mostram a apuração completa de cada ciclo, com os valores corrigidos incorporados ao período de origem. A Ação 4 reúne os resultados municipais e a avaliação da cobertura documental da FEAM.
+O 3º ciclo considera os resultados até 30/09/2026. Dos 80 registros aplicáveis, 38 foram apurados no trimestre, 28 mantiveram a referência anterior e 14 ficaram pendentes. Os 56 registros municipais incluem 36 novas apurações, seis referências anteriores e 14 pendências.
+
+Na Ação 3, foram elaborados cinco dos 14 capítulos. Na Ação 5, dois dos oito municípios têm inventário veicular concluído e uma das três entregas anuais foi realizada. Na Ação 4, a FEAM tem 12 de 28 alvos prioritários com vistoria concluída e cópia do auto disponível. A meta anual está em validação. A Figura 11 mostra os dados do relatório. As Figuras 11A e 11B detalham o acumulado por órgão e as metas por ano.
 
 ## Atualizar um ciclo por planilha
 
