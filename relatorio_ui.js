@@ -128,16 +128,15 @@ function graficoFeam(){
  return graficoFiscalizacao({...f,titulo,nota,panels});
 }
 function listasFiscalizacao(municipio=''){
- const dados=RT3.institucional.empreendimentosFiscalizacao;
  const locais=municipio?[municipio]:names;
- const cabecalho=['Empreendimento ou unidade','Fiscalização municipal','Previsão municipal','Fiscalização FEAM','Previsão FEAM','Evidência ou observação'];
  const blocos=locais.map(id=>{
-  const {fonte,nota:contexto,metaMunicipal,alvos}=dados[id];
-  const linhas=alvos.map(([nome,...campos])=>'<tr><th scope="row">'+E(nome)+'</th>'+campos.map(c=>'<td>'+E(c||'—')+'</td>').join('')+'</tr>');
-  const tabela=linhas.length?'<div class="table-wrap" tabindex="0"><table><thead><tr>'+cabecalho.map(c=>'<th scope="col">'+E(c)+'</th>').join('')+'</tr></thead><tbody>'+linhas.join('')+'</tbody></table></div>':'';
-  return '<details class="box" '+(municipio?'open':'')+'><summary>'+E(db.municipios[id])+' · '+(alvos.length?alvos.length+' alvos':'lista pendente')+'</summary><p>'+E(fonte)+'</p><p>'+E(contexto)+'</p><p>'+E(metaMunicipal)+'</p>'+tabela+'</details>';
+  const lista=AnexosMunicipais.empreendimentos(id);
+  const linhas=lista.map(r=>'<tr><th scope="row">'+E(r.nome)+'</th><td>'+E(r.local)+'</td><td>'+E(r.feam)+'</td></tr>');
+  const tabela='<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Empreendimento</th><th scope="col">Prefeitura</th><th scope="col">FEAM</th></tr></thead><tbody>'+
+   (linhas.join('')||'<tr><td>--</td><td>--</td><td>--</td></tr>')+'</tbody></table></div>';
+  return '<details class="box" '+(municipio?'open':'')+'><summary>'+E(db.municipios[id])+'</summary>'+tabela+'</details>';
  });
- return '<section class="box"><h2>Empreendimentos por município</h2>'+blocos.join('')+'</section>';
+ return '<section class="box"><h2>Empreendimentos por município · até 30/09/2026</h2>'+blocos.join('')+'</section>';
 }
 function tabelaOrgaosFiscalizacao(f){
  const colunas=['Recorte','Município','Só Prefeitura','Só FEAM','Ambos','Fiscalizados / lista'];
@@ -158,10 +157,9 @@ function painelFeam(){
  const x=RT3.institucional,rs=x.prioridades.filter(r=>!S.m||r.municipio===S.m);
  if(S.c===2){$('body').innerHTML=notaProcesso('FEAM')+graficoFeam();return}
  let h=notaProcesso('FEAM')+avaliacaoFeam();
- if(!S.m||S.m==='TIMOTEO')h+=note(x.referencia);
  h+=graficoFeam();
  if(S.c===3)h+='<section class="box">'+graficoPainel(figuraMetasFiscalizacao('FEAM'))+'</section>';
- if(rs.length)h+='<section class="box"><h2>Empreendimentos prioritários</h2>'+rs.map(r=>'<div class="audit-line"><span><strong>'+E(r.nome)+'</strong><small>'+E(db.municipios[r.municipio])+'</small></span><span>'+E(r.autos||r.registro)+'</span></div>').join('')+'</section>';
+ if(rs.length)h+='<section class="box"><h2>Empreendimentos prioritários</h2>'+rs.map(r=>'<div class="audit-line"><span><strong>'+E(r.nome)+'</strong><small>'+E(db.municipios[r.municipio])+'</small></span><span>'+E(r.autos||'--')+'</span></div>').join('')+'</section>';
  if(!S.m||S.m==='CONGONHAS')h+=cronogramaRegionalCongonhas();
  if(!S.m)h+='<details class="box"><summary>Cronograma inicial e revisões da FEAM</summary>'+x.cronofeam.map(r=>'<div class="audit-line"><span><strong>'+E(r.etapa)+' · '+E(r.local)+'</strong><small>'+E(r.registro)+'</small></span><span>'+E(r.periodo)+'</span></div>').join('')+'</details>';
  if(!S.m)h+='<details class="box"><summary>Consultar os '+x.total+' autos apresentados</summary>'+x.autos.map(r=>'<div class="audit-line"><span><strong>'+E(r.numero)+' · '+E(r.empresa)+'</strong><small>'+E(r.unidade)+' · '+E(r.regiao)+'</small></span><span>'+E(r.data)+'</span></div>').join('')+'</details>';
@@ -239,7 +237,7 @@ function tabelaCobertura(f){
 function graficoPainel(f,modo=S.mode){
  exportaveis.set(f.id,[f,modo]);const g=Graficos.render(f,modo);
  const tabela=f.tipo==='fiscalizacao'&&f.cats.length?tabelaOrgaosFiscalizacao(f):f.tipo==='metas_fiscalizacao'?tabelaMetasFiscalizacao(f):f.tipo==='cobertura'?tabelaCobertura(f):f.tipo==='linhas'?'<details class="chart-values"><summary>Ver valores por ano</summary><div class="table-wrap" tabindex="0"><table><caption>'+E(f.titulo)+'</caption><thead><tr><th scope="col">Município</th>'+f.years.map(ano=>'<th scope="col">'+E(ano)+'</th>').join('')+'</tr></thead><tbody>'+f.rows.map(r=>'<tr><th scope="row">'+E(r.nome)+'</th>'+r.vs.map(p=>'<td>'+(p.v==null?'Sem série':p.v<=0?'Sem meta positiva':E(fmt(p.v))+'%')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>':'';
- return '<p class="chart-scroll-hint">Deslize para percorrer o gráfico.</p><div class="rt-art" tabindex="0" role="region" aria-label="'+E(f.titulo)+'">'+g.svg+'</div><div class="export-tools"><button type="button" class="chart-expand" data-ampliar="'+E(f.id)+'">Ampliar gráfico</button><div class="chart-downloads" role="group" aria-label="Baixar gráfico">'+['png','svg','csv'].map(t=>'<button type="button" aria-label="Baixar '+t.toUpperCase()+'" data-export="'+E(f.id)+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div></div>'+(['figura_01','figura_03','figura_04','figura_10','figura_11','figura_15'].includes(f.id)?note(f.nota):'')+tabela
+ return '<p class="chart-scroll-hint">Deslize para percorrer o gráfico.</p><div class="rt-art" tabindex="0" role="region" aria-label="'+E(f.titulo)+'">'+g.svg+'</div><div class="export-tools"><button type="button" class="chart-expand" data-ampliar="'+E(f.id)+'">Ampliar gráfico</button><div class="chart-downloads" role="group" aria-label="Baixar gráfico">'+['png','svg','csv'].map(t=>'<button type="button" aria-label="Baixar '+t.toUpperCase()+'" data-export="'+E(f.id)+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div></div>'+(['figura_01','figura_03','figura_04','figura_10','figura_15'].includes(f.id)?note(f.nota):'')+tabela
 }
 function recorteAtual(){
  return (S.c+'º ciclo')+' · '+(db.municipios[S.m]||'Consolidado geral')+(S.a?' · Ação '+S.a:'')+(S.item?' · '+(rowsFor().find(r=>r.item_id===S.item)?.item||''):'')+(S.act?' · atividade selecionada':'')
@@ -320,7 +318,8 @@ function identificarAcoesPrincipais(figura){
 }
 function figurasDoRelatorio(){
  const fonte=figurasTerceiroCiclo();
- return S.c>3?figurasNovas(fonte,S.c):fonte;
+ const figuras=S.c>3?figurasNovas(fonte,S.c):fonte;
+ return figuras.map(f=>AnexosMunicipais.preparar(f,S.c));
 }
 function figurasTerceiroCiclo(){
  return RT3.figuras.flatMap(f=>{
@@ -380,7 +379,7 @@ function comparativo(){
  }
  figuras.unshift(avanco);
  const f=figuras.find(x=>x.id===comparacao);
- const opcoes=figuras.map(x=>[x.id,x.titulo+(x.tipo==='prazos'?' · '+x.sub:'')]);
+ const opcoes=figuras.map(x=>[x.id,x.anexoMunicipal?x.sub+' · '+x.titulo:x.titulo+(x.tipo==='prazos'?' · '+x.sub:'')]);
  const formatos=f.tipo==='composicao'?'<div class="switch">'+['Rosca','Barras'].map(m=>'<button data-comparar="'+m+'" aria-pressed="'+(comparacaoModo===m)+'" class="'+(comparacaoModo===m?'sel':'')+'">'+m+'</button>').join('')+'</div>':'';
  $('body').innerHTML='<div class="picker-layout">'+navegacao('Comparar ciclos','comparativo',f.id,opcoes)+'<section class="box"><div class="boxhead"><h2>Comparação entre ciclos</h2>'+formatos+'</div>'+graficoPainel(f,comparacaoModo)+'</section></div>';
  bind('graficoComparativo',id=>{comparacao=id;render()});
@@ -388,7 +387,7 @@ function comparativo(){
 function galeria(){
  const figuras=figurasDoRelatorio(),at=figuras.findIndex(x=>x.id===rtSelecionada),f=figuras[at];
  const nome=x=>x.id.startsWith('figura')?'Figura '+x.id.slice(7).replace(/^0/,'').toUpperCase():'Anexo '+x.id.slice(6);
- const titulo=x=>nome(x)+' · '+x.titulo+(x.id.startsWith('anexo')&&x.tipo==='prazos'?' · '+x.sub:'');
+ const titulo=x=>nome(x)+' · '+(x.anexoMunicipal?x.sub+' · ':'')+x.titulo;
  const grupos=[['Figuras',figuras.filter(x=>x.id.startsWith('figura'))],['Anexos',figuras.filter(x=>x.id.startsWith('anexo'))]];
  const opcoes=grupos.flatMap(([grupo,registros])=>registros.map(x=>[x.id,titulo(x),grupo]));
  const select='<label class="gallery-select">Selecionar figura ou anexo<select id="figuraRT">'+grupos.map(([grupo,registros])=>'<optgroup label="'+E(grupo)+'">'+registros.map(x=>opt(x.id,titulo(x),f.id)).join('')+'</optgroup>').join('')+'</select></label>';

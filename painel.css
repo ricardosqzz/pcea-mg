@@ -156,5 +156,7 @@ html[data-theme=escuro] .cadastro{color:#9dd9c5}
 }
 @container painel (max-width:620px){
  .rt-art svg{min-width:610px}
+ .rt-art svg.anexo-municipal{min-width:925px}
+ #arte-ampliada svg.anexo-municipal{min-width:1080px}
  .chart-scroll-hint{display:block;margin-top:10px;color:var(--muted);font-size:.8rem}
 }
