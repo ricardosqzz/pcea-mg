@@ -1,6 +1,6 @@
 # Atualização do 4º ciclo do PCEA-MG
 
-[Baixar o modelo de outubro a dezembro de 2026](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx?v=4)
+[Baixar o modelo de outubro a dezembro de 2026](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx?v=4.1)
 
 | Aba | Preenchimento |
 | --- | --- |
