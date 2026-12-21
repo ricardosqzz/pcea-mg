@@ -41,7 +41,16 @@ def verificar():
     apuracoes = [r for r in linhas if r["kind"] == "indicador"]
     assert len(apuracoes) == 84
     assert sum(r["qualificacao"] != "Não aplicável" for r in apuracoes) == 80
-    assert [r["valor"] for r in apuracoes if r["valor"] is not None] == [50, 0]
+    assert [r["valor"] for r in apuracoes if r["valor"] is not None and r["codigo"] != "A3_MANUAL"] == [50, 0]
+    manual, = [r for r in apuracoes if r["codigo"] == "A3_MANUAL"]
+    assert (manual["numerador"], manual["denominador"], manual["valor"]) == (14, 14, 100)
+    assert next(r for r in base["indic"] if r["codigo"] == "A3_MANUAL")["numerador"] == 5
+    a3 = [r for r in linhas if r["acao_id"] == 3 and r["kind"] == "item"]
+    assert len(a3) == 8 and all(r["situacao_item"] == "CONCLUÍDO" and r["real"] == "2026-11-30" for r in a3)
+    atividades = [r for r in linhas if r["acao_id"] == 3 and r["kind"] == "atividade"]
+    assert len(atividades) == 32 and all(r["situacao"] == "CONCLUÍDO" for r in atividades)
+    assert sum(r["real"] == "2026-10-31" for r in atividades) == 8
+    assert sum(r["real"] == "2026-11-30" for r in atividades) == 8
     assert json.dumps(base) == anterior
     print("Modelo do 4º ciclo validado em pasta temporária. Histórico preservado.")
 

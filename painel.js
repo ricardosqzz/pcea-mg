@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), db=JSON.parse($('db').textContent), ext=db.ext;
-const S={c:3,m:'',a:0,item:'',act:'',tab:'Acompanhamento',mode:'Rosca',unit:'',ind:'',mes:new Date().toLocaleDateString('sv-SE').slice(0,7),dia:'',hist:false};
+const S={c:3,m:'',a:0,item:'',act:'',tab:'Acompanhamento',mode:'Rosca',unit:'',ind:'',mes:new Date().toLocaleDateString('sv-SE').slice(0,7),dia:'',hist:false,fechado:false};
 const actions=['Todas as ações','Inventários municipais de emissões','Principais fontes de emissão industrial','Tecnologias de controle de emissões','Fiscalização de fontes fixas','Inventários de emissões veiculares','Cenários de mobilidade','Fiscalização de emissões veiculares','Educação ambiental e queimadas','Monitoramento da qualidade do ar','Impacto cumulativo e capacitação em EDA'];
 const rotulosAcoesPrincipais=actions.slice(1).map((nome,i)=>'Ação '+(i+1)+' · '+nome);
 const colors={'Não iniciado':'#91a3aa','Em andamento':'#2888ae','Concluído':'#288165','Em definição':'#d9a63f','Atrasado':'#bb543c','Cancelado':'#79688a','Sem situação informada':'#c7cfca'};
@@ -30,7 +30,42 @@ const menu=(host,entries,selected,change,cls)=>{
  }
 };
 const uniq=(rows,key)=>{const m=new Map();for(const r of rows)if(r[key]&&!m.has(r[key]))m.set(r[key],r);return [...m.values()]};
-const rowsFor=(cycle=S.c)=>cycle<=2?db.hist.filter(r=>r.ciclo===cycle):cycle===3?(db.m80?db.expl.filter(r=>!S.hist||r.origem.startsWith('Atualização')):(S.hist?db.hist.filter(r=>r.ciclo===3):db.expl.filter(r=>r.origem.startsWith('Planilha')))):ext.registros.filter(r=>r.ciclo===cycle&&r.kind!=='indicador');
+const atualizacao=EntregasPCEA.montar(db);
+const exibeEntregas=()=>S.c===3&&!S.fechado&&['Acompanhamento','Indicadores','Calendário'].includes(S.tab);
+const basePlano=()=>exibeEntregas()?atualizacao.expl:db.expl;
+const periodoPlano=()=>exibeEntregas()?'Plano atualizado':S.c+'º ciclo';
+const marcosDoPlano=()=>exibeEntregas()?EntregasPCEA.cronograma(RT3.institucional.macro):RT3.institucional.macro;
+function exibirPeriodo(){
+ if(S.c!==3||!['Acompanhamento','Indicadores','Calendário'].includes(S.tab))return;
+ const aoVivo=exibeEntregas();
+ const texto=aoVivo?'Inclui as entregas do manual e dos inventários veiculares.':'Mostra os resultados consolidados no relatório.';
+ const botoes=[['atual','Plano atualizado'],['fechado','Fechamento do 3º ciclo']].map(([id,nome])=>
+  '<button type="button" data-posicao="'+id+'" aria-pressed="'+((id==='atual')===aoVivo)+'" class="'+(((id==='atual')===aoVivo)?'sel':'')+'">'+nome+'</button>').join('');
+ $('body').insertAdjacentHTML('afterbegin','<div class="posicao-plano"><div class="switch" role="group" aria-label="Posição dos dados">'+botoes+'</div><small>'+texto+'</small></div>');
+ if(aoVivo)$('context').textContent='Plano atualizado · '+(S.tab==='Acompanhamento'?'Execução':S.tab);
+}
+function textoManual(){
+ return exibeEntregas()?atualizacao.descricao:'Até 30/09/2026, as minutas documentavam a elaboração dos capítulos 1 a 5 do manual (5 de 14). A apuração considera a elaboração do conteúdo.';
+}
+function textoInventarios(){
+ const f=RT3.figuras.find(x=>x.id==='figura_10').panels.find(p=>p.codigo==='A5_INV_VEIC');
+ const [total,meta]=f.rows;
+ const lista=Object.keys(EntregasPCEA.inventarios).map(id=>db.municipios[id]);
+ return 'Inventários concluídos em '+lista.slice(0,-1).join(', ')+' e '+lista.at(-1)+'. Cobertura de '+total.n+'/'+total.d+' municípios ('+fmt(total.v)+'%). Meta de 2026 cumprida com '+meta.n+'/'+meta.d+' entregas ('+fmt(meta.v)+'%).';
+}
+function produtoVeicular(id){
+ const entrega=EntregasPCEA.inventarios[id];
+ const status=entrega?'Inventário veicular concluído':'Sem registro de inventário concluído';
+ return '<div class="produto-veicular"><strong>'+status+'</strong>'+(entrega?'<p>'+E(entrega.observacao)+'</p>':'')+'</div>';
+}
+function curvaManual(){
+ const inicio=painelElaboracaoManual.rows;
+ if(!exibeEntregas())return inicio;
+ const d=atualizacao.indicador.denominador;
+ return [...inicio,...EntregasPCEA.manual.map(r=>({nome:'Até '+date(r.data),n:r.fim,d,v:100*r.fim/d,estado:'Capítulos elaborados'}))];
+}
+
+const rowsFor=(cycle=S.c)=>cycle<=2?db.hist.filter(r=>r.ciclo===cycle):cycle===3?(db.m80?basePlano().filter(r=>!S.hist||r.origem.startsWith('Atualização')):(S.hist?db.hist.filter(r=>r.ciclo===3):db.expl.filter(r=>r.origem.startsWith('Planilha')))):ext.registros.filter(r=>r.ciclo===cycle&&r.kind!=='indicador');
 const group=arr=>{const m=new Map();for(const x of arr)m.set(x,(m.get(x)||0)+1);return [...m.entries()]};
 let documents=[];
 function doc(r,title='Registro documental'){
@@ -55,12 +90,11 @@ const respostasDoCiclo={
  CONGONHAS:'Ofício PMC/SEMAM/DFMA nº 142/2026 e documentos complementares de 28/10/2026',
  SJL:'Ficha de apuração de São José da Lapa e resposta de 21/10/2026'
 };
-const textoManual='Até 30/09/2026, as minutas documentavam a elaboração dos capítulos 1 a 5 do manual (5 de 14). A apuração considera a elaboração do conteúdo.';
 function contextoDocumental(r){
  if(S.c!==3||Number(r.ciclo||3)!==3)return '';
  let html='';
  if(r.item_id&&planilhasDoCiclo[r.municipio_id]){
-  const linhas=db.expl.filter(x=>x.municipio_id===r.municipio_id&&+x.acao_id===+r.acao_id);
+  const linhas=basePlano().filter(x=>x.municipio_id===r.municipio_id&&+x.acao_id===+r.acao_id);
   const aba='Ação '+String(r.acao_id).padStart(2,'0');
   html+='<p><strong>Planilha municipal</strong><br>'+E(planilhasDoCiclo[r.municipio_id])+'</p><details><summary>Consultar aba '+E(aba)+' · extrato do painel</summary><div class="sheet-scroll"><table><thead><tr><th>Registro</th><th>Responsável</th><th>Situação</th><th>Previsão</th><th>Término</th></tr></thead><tbody>'+linhas.map(x=>{
    const [ator,nome]=x.atividade_id?partesAtividade(x):[atorCurto(x),x.nome];
@@ -70,7 +104,8 @@ function contextoDocumental(r){
   if(r.item==='Subação 1.1'&&(!r.atividade_id||atividade.includes('publica')))html+='<p><a target="_blank" rel="noopener" href="https://meioambiente.mg.gov.br/documents/d/semad/tr_inventario-municipal-25-09-2025-pdf?download=true">Termo de referência para o inventário municipal · SEMAD (PDF)</a></p>';
   if(r.item==='Subação 1.2'&&(!r.atividade_id||/licita|certame/.test(atividade)))html+='<p><a target="_blank" rel="noopener" href="https://www1.compras.mg.gov.br/processocompra/processo/visualizacaoArquivosProcesso.html?id=646273">Pregão eletrônico nº 01/2026 · edital e anexos no Portal de Compras MG</a></p>';
  }
- if(+r.acao_id===3&&(r.item_id||r.codigo==='A3_MANUAL'))html+='<p><strong>Manual de apoio técnico à fiscalização</strong><br>'+E(textoManual)+'</p>';
+ if(+r.acao_id===3&&(r.item_id||r.codigo==='A3_MANUAL')&&r.observacao!==textoManual())html+='<p><strong>Manual de apoio técnico à fiscalização</strong><br>'+E(textoManual())+'</p>';
+ if(+r.acao_id===5&&r.atividade_id&&exibeEntregas())html+=produtoVeicular(r.municipio_id);
  if((r.item_id||r.codigo)&&r.municipio_id){
   const fichas=db.indic.filter(x=>x.municipio_id===r.municipio_id&&+x.acao_id===+r.acao_id&&(!r.codigo||r.codigo===x.codigo)&&!x.codigo.startsWith('A9_'));
   if(fichas.length)html+='<details><summary>Apuração municipal de indicadores</summary><p>'+E(respostasDoCiclo[r.municipio_id]||'Sem resposta ao questionário do terceiro ciclo.')+'</p>'+fichas.map(x=>'<p><strong>'+E(x.indicador)+'</strong><br>'+E(x.valor==null?x.qualificacao:fmt(x.valor)+' '+(x.unidade||'')+' · '+x.qualificacao)+' · '+E(x.periodo)+'</p>').join('')+'</details>';
@@ -81,7 +116,7 @@ function openDoc(i){const {r,title}=documents[i];const pairs=[['Fonte',r.arquivo
 document.addEventListener('click',e=>{const b=e.target.closest('[data-doc]');if(b)openDoc(+b.dataset.doc)});
 $('closeDoc').onclick=()=>$('documento').close();
 function reset(){S.item='';S.act='';S.unit='';S.ind=''}
-function setCycle(c){S.c=+c;if(S.c<3&&['Comparativo','Figuras do relatório'].includes(S.tab))S.tab='Acompanhamento';S.hist=false;reset();S.dia='';S.agendaTipo='';render()}
+function setCycle(c){S.c=+c;S.fechado=false;if(S.c<3&&['Comparativo','Figuras do relatório'].includes(S.tab))S.tab='Acompanhamento';S.hist=false;reset();S.dia='';S.agendaTipo='';render()}
 function setCity(m){S.m=m;S.dia='';reset();render()}
 function setAction(a){S.a=a;S.dia='';reset();render()}
 function changeTab(t){if(['Comparativo','Figuras do relatório'].includes(t)&&S.c<3)S.c=3;S.tab=t;S.dia='';render()}
@@ -108,7 +143,7 @@ function conferencia(){
  });
  const tr=({id,acoes,subacoes,atividades})=>'<tr><th scope="row">'+E(db.municipios[id]||'Total')+'</th><td>'+acoes+'</td><td>'+subacoes+'</td><td>'+(acoes+subacoes)+'</td><td>'+atividades+'</td></tr>';
  const total=linhas.reduce((t,r)=>({acoes:t.acoes+r.acoes,subacoes:t.subacoes+r.subacoes,atividades:t.atividades+r.atividades}),{acoes:0,subacoes:0,atividades:0});
- return '<details class="audit-count" id="contagem"><summary>Conferir a contagem do 3º ciclo</summary><p>Consolidação das informações recebidas dos atores responsáveis por cada ação. A contagem considera os registros únicos de cada município e acompanha as atividades separadamente.</p><div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Município</th><th scope="col">Ações</th><th scope="col">Subações</th><th scope="col">Total de ações e subações</th><th scope="col">Atividades</th></tr></thead><tbody>'+linhas.map(tr).join('')+'</tbody><tfoot>'+tr(total)+'</tfoot></table></div></details>'
+ return '<details class="audit-count" id="contagem"><summary>Conferir a contagem '+(exibeEntregas()?'do plano atualizado':'do 3º ciclo')+'</summary><p>Consolidação das informações recebidas dos atores responsáveis por cada ação. A contagem considera os registros únicos de cada município e acompanha as atividades separadamente.</p><div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Município</th><th scope="col">Ações</th><th scope="col">Subações</th><th scope="col">Total de ações e subações</th><th scope="col">Atividades</th></tr></thead><tbody>'+linhas.map(tr).join('')+'</tbody><tfoot>'+tr(total)+'</tfoot></table></div></details>'
 }
 function atorCurto(r){
  const original=responsavelDoPlano(r);
@@ -147,7 +182,7 @@ function graficoDoBloco(bloco,rows){
  const partes=rows.map(r=>({nome:r.item+' · '+r.atividade,estado:label(r.situacao)}));
  const contagens=group(partes.map(a=>a.estado));
  const f={id:'atividades_'+bloco.item_id.replace(/[^a-zA-Z0-9_.-]/g,'_'),tipo:'composicao',
-  titulo,sub:cityName(bloco),panels:[S.c+'º ciclo'],unidade:'atividades',
+  titulo,sub:cityName(bloco),panels:[periodoPlano()],unidade:'atividades',
   cats:contagens.map(c=>c[0]),values:[contagens.map(c=>c[1])],atividades:partes};
  const modos=['Rosca','Barras'].map(m=>'<button data-mode="'+m+'" aria-pressed="'+(S.mode===m)+'" class="'+(S.mode===m?'sel':'')+'">'+m+'</button>').join('');
  return '<section class="block-chart"><div class="boxhead"><h3>'+E(titulo)+'</h3><div class="switch">'+modos+'</div></div>'+graficoPainel(f)+'</section>';
@@ -189,7 +224,8 @@ function listaDaAcao(items,all){
    if(parent&&!S.m&&m!==parent.municipio_id)continue;
    const regs=items.filter(r=>r.municipio_id===m),subs=regs.filter(sub),principais=regs.filter(r=>!sub(r));let conteudo='';
    if(!S.m)conteudo+=atoresDaLinha(principais.filter(r=>!r.atividade_id));
-   if(principais.length)conteudo+='<div class="parent-meta">'+tag(principais[0].situacao_item)+doc(principais[0],principais[0].item)+'</div>';
+   if(principais.length)conteudo+='<div class="parent-meta">'+(S.a===5&&exibeEntregas()?'<strong>Ação contínua</strong>':'')+tag(principais[0].situacao_item)+doc(principais[0],principais[0].item)+'</div>';
+   if(S.a===5&&exibeEntregas())conteudo+=produtoVeicular(m);
    if(subs.length)conteudo+='<h3>Subações ('+subs.length+')</h3><nav class="sub-grid" aria-label="Subações">'+subs.map(fichaSub).join('')+'</nav>';
    for(const p of principais)if(!subs.length||atividades(p).length)conteudo+='<h3>'+(subs.length?'Atividades diretas da ação':'Atividades')+' ('+atividades(p).length+')</h3>'+listaAtividades(p);
    if(S.c>=3&&principais.length)conteudo+=graficoDoBloco(principais[0],regs.flatMap(atividades));
@@ -204,18 +240,19 @@ function plan(){
  const all=rowsFor().filter(allowed), items=uniq(all,'item_id'), subset=all.filter(r=>!S.item||r.item_id===S.item), acts=subset.filter(r=>r.atividade_id), view=subset;
  const it=S.c>3?view.filter(r=>r.kind==='item'):(db.m80&&S.c===3?view.filter(r=>!r.atividade_id):uniq(view,'item_id'));
  const unit=levelUnit(it,acts), executive=!S.hist&&!S.a&&!S.m&&!S.item&&S.c<=3&&unit!=='Atividades';
- const metric=db.metricas.find(r=>r.ciclo_id===S.c);
+ const metric=exibeEntregas()?atualizacao.metricas:db.metricas.find(r=>r.ciclo_id===S.c);
  const statuses=executive?[['Não iniciado',metric.nao_iniciado],['Em andamento',metric.em_andamento],['Concluído',metric.concluido],['Em definição',metric.em_definicao],['Atrasado',metric.atrasado]].filter(x=>x[1]>0):group(unit==='Atividades'?view.filter(r=>r.atividade_id).map(r=>label(r.situacao)):it.map(r=>label(r.situacao_item)));
  const itemTotal=executive?metric.total_itens:it.length;
  const avancoNovo=S.c>3&&itemTotal&&unit!=='Atividades'?kpi(fmt(100*it.filter(r=>['Concluído','Em andamento'].includes(label(r.situacao_item))).length/itemTotal)+'%','Itens com avanço'):'';
- let html=note('Atualizações consolidadas a partir das informações recebidas dos atores responsáveis por cada ação.');
+ let html=exibeEntregas()?'':note('Atualizações consolidadas a partir das informações recebidas dos atores responsáveis por cada ação.');
  if(S.m&&S.c<=3)html+=notaProcesso(S.m);
  const detalheFim=html.length;
  html+='<div class="kpis">'+kpi(itemTotal,executive?'Ações e subações do plano':S.c>3?'Itens com situação registrada':'Ações e subações no recorte')+kpi(acts.length||((S.c===1||S.c===2)?'Sem registro':0),'Atividades documentadas no bloco ou recorte')+(executive?kpi(fmt(100*metric.com_avanco/metric.total_itens)+'%','Itens com avanço'):avancoNovo)+'</div>';
  if(executive && S.c===3)html+=conferencia();
+ if(executive&&exibeEntregas())html+='<section class="box entregas-plano"><h2>Entregas do plano</h2><button type="button" data-a="3"><strong>Manual de apoio à fiscalização</strong><span>'+atualizacao.indicador.numerador+'/'+atualizacao.indicador.denominador+' capítulos elaborados · '+fmt(atualizacao.indicador.valor)+'%</span></button><button type="button" data-a="5"><strong>Inventários veiculares</strong><span>'+E(textoInventarios())+'</span></button></section>';
  if(executive)html+='<div class="kpis">'+[['Concluídas',metric.concluido],['Em andamento',metric.em_andamento],['Não iniciadas',metric.nao_iniciado],['Em definição',metric.em_definicao],['Atraso registrado',metric.atrasado]].map(([t,n])=>kpi(n,t)).join('')+'</div>';
  const unitSelect=(S.c>=3?'<div class="filters"><label>Contar no gráfico<select id="unit">'+['Ações e subações','Atividades'].map(t=>opt(t,t,unit)).join('')+'</select></label></div>':'');
- if(!S.a||S.c<3)html+=chartBox('Situação '+(executive?'do plano':S.act?'da atividade':S.item?'do bloco':S.a?'da ação':'no recorte'),statuses,unit==='Atividades'?'atividades':'itens',executive?(S.c===3?'Consolidado de 03/12/2026 · 80 ações e 115 subações nos oito municípios.':'Ciclo fechado · base detalhada.'):(S.hist?'Oito planilhas municipais atualizadas.':unit==='Atividades'?'Ocorrências municipais. A situação e o atraso seguem o registro da fonte.':'Cada ação ou subação conta uma vez. A situação do bloco é apresentada quando informada.'),unitSelect);
+ if(!S.a||S.c<3)html+=chartBox('Situação '+(executive?'do plano':S.act?'da atividade':S.item?'do bloco':S.a?'da ação':'no recorte'),statuses,unit==='Atividades'?'atividades':'itens',executive?(exibeEntregas()?'O manual é uma entrega estadual registrada nas oito ações municipais.':S.c===3?'Consolidado de 03/12/2026 · 80 ações e 115 subações nos oito municípios.':'Ciclo fechado · base detalhada.'):(S.hist?'Oito planilhas municipais atualizadas.':unit==='Atividades'?'Ocorrências municipais. A situação e o atraso seguem o registro da fonte.':'Cada ação ou subação conta uma vez. A situação do bloco é apresentada quando informada.'),unitSelect);
  if(!db.m80&&S.c===3&&unit==='Ações e subações'&&!executive&&!S.hist&&it.length)html+=note('As planilhas registram o andamento por atividade. Escolha “Atividades” para consultar essa distribuição.');
  const fimGraficos=html.length;
  if(!S.a){
@@ -245,13 +282,18 @@ function registrosIndicadores(ciclo){
  if(ciclo===3)return db.indic.map(resultadoVigente);
  return historicoIndicadores(ciclo);
 }
-function indicatorRows(){return registrosIndicadores(S.c).filter(allowed)}
+function indicatorRows(){
+ const lista=registrosIndicadores(S.c);
+ if(!exibeEntregas())return lista.filter(allowed);
+ return lista.map(r=>r.codigo==='A3_MANUAL'?atualizacao.indicador:r)
+  .filter(r=>allowed(r)||(['A3_MANUAL','A5_INV_VEIC'].includes(r.codigo)&&(!S.a||S.a===r.acao_id)));
+}
 function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a||+r.acao.split(' ').pop()===S.a);const rows=raw.filter(r=>!S.ind||r.codigo===S.ind);
  const cobertura=S.c>=3?coberturaDoRecorte():[];
  const values=S.c>=3?categoriasApuracao(S.c).map((nome,i)=>[nome,cobertura.filter(r=>r.situacao===i).length]):group(rows.map(r=>situacaoNoGrafico(r.qualificacao)||'Sem qualificação'));
  let h='<div class="picker-layout">'+navegacao('Indicadores','indicador',S.ind,[['','Visão geral'],...codes.map(r=>[r.codigo_indicador,nomeIndicador(r.codigo_indicador)])])+'<div class="picker-main">';
  if(S.c!==3)h+=note(S.c===2?'Primeira apuração, janeiro a junho de 2026. Os resultados consolidam as informações recebidas dos responsáveis. A Ação 9 conserva a referência anual.':'Os resultados são apresentados para o ciclo selecionado.');
- const situacao=()=>chartBox('Situação da apuração'+(S.c>=3?' · '+cobertura.length+' registros aplicáveis':''),values,'registros',S.c>=3?'Posição em '+(S.c===3?'30/09/2026':dataBR(fichaCiclo(S.c).fim))+'. Cada registro aplicável é contado uma única vez.':'Qualificação das fichas do recorte.');
+ const situacao=()=>chartBox('Situação da apuração'+(S.c>=3?' · '+cobertura.length+' registros aplicáveis':''),values,'registros',S.c>=3?(exibeEntregas()?'Cobertura do 3º ciclo':'Posição em '+(S.c===3?'30/09/2026':dataBR(fichaCiclo(S.c).fim)))+'. Cada registro aplicável é contado uma única vez.':'Qualificação das fichas do recorte.');
  if(!S.ind){
   h+=dashboardIndicadores(rows)+(S.c===3&&(!S.a||S.a===4)?avaliacaoFeam()+'<button type="button" data-indicador="A4_FISC">Consultar os resultados da Ação 4 ›</button>':'')+situacao()+'</div></div>'+cartoesIndicadores(codes,raw);
   $('body').innerHTML=h;return
@@ -265,8 +307,9 @@ function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a
  h+=dashboardIndicadores(rows);
  let temResultado=exportaveis.size>graficosAnteriores;
  if(manualAtual){
-  const grafico={id:'indicador_A3_MANUAL_evolucao_c3',tipo:'barras',titulo:'Capítulos do manual elaborados',sub:'Resultados acumulados por data',unidade:'%',panels:[{nome:'',rows:painelElaboracaoManual.rows}]};
-  h+='<section class="box"><h2>Apuração até setembro de 2026</h2><div class="ind-kpis">'+kpi(fmt(entregaAtualManual.v)+'%',legendaEntregaManual)+'</div>'+graficoPainel(grafico)+'</section>';
+  const resultado=rows[0];
+  const grafico={id:'indicador_A3_MANUAL_evolucao_c3',tipo:'barras',titulo:'Capítulos do manual elaborados',sub:'Resultados acumulados por data',unidade:'%',panels:[{nome:'',codigo:'A3_MANUAL',rows:curvaManual()}]};
+  h+='<section class="box"><h2>'+(exibeEntregas()?'Elaboração do manual':'Apuração até setembro de 2026')+'</h2><div class="ind-kpis">'+kpi(fmt(resultado.valor)+'%',legendaManual(resultado))+'</div>'+graficoPainel(grafico)+'</section>';
   temResultado=true;
  }
  if(S.c===3&&S.ind==='A5_INV_VEIC'&&rows.length){
@@ -284,7 +327,7 @@ function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a
  if(temResultado)h+=situacao();
 
  if(S.c<=3&&!manualAtual&&!(S.ind==='A5_INV_VEIC'&&S.c===3)&&!(S.ind==='A4_FISC'&&[2,3].includes(S.c))&&S.ind&&!(S.c===3&&['A1_INV','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'].includes(S.ind))){for(const un of new Set(rows.map(r=>r.unidade))){const rr=rows.filter(r=>r.unidade===un);const f={id:'indicador_'+S.ind+'_'+String(un||'').replace(/[^a-z0-9]/gi,'')+'_c'+S.c,tipo:'barras',titulo:rr[0].indicador,sub:recorteAtual(),unidade:un||'unidades',panels:[{nome:'',rows:rr.map(r=>({nome:cityName(r),v:r.valor,n:r.numerador,d:r.denominador,estado:r.qualificacao,mantido:r.qualificacao==='Sem nova apuração'||!!r.ciclo_origem&&r.ciclo_origem<S.c}))}],nota:'A situação documental acompanha cada resultado.',fonte:'Fonte: fichas de indicadores do PCEA-MG.'};h+='<section class="box"><h2>Valores informados</h2>'+graficoPainel(f)+'</section>'}}
- h+='<details class="box ind-detalhes" '+(S.ind?'open':'')+'><summary>'+(manualAtual?'Apuração no 3º ciclo':'Fichas de apuração ('+rows.length+')')+'</summary><div class="list">'+(rows.map(r=>'<div class="record"><div class="between"><b>'+E(cityName(r))+' · '+E(nomeIndicador(r.codigo))+'</b>'+doc(r,r.indicador)+'</div><p>'+E(r.indicador)+'</p>'+details([['Resultado',r.qualificacao==='100% apurado'?'100% apurado':r.valor==null||r.valor===''?'Sem resultado numérico':fmt(r.valor)+' '+(r.unidade||'')],['Situação da apuração',r.qualificacao==='100% apurado'?null:r.qualificacao],['Período',r.periodo],['Observação',r.observacao]])+'</div>').join('')||empty('Sem resultado registrado para o período e o recorte selecionados.'))+'</div></details>';$('body').innerHTML=h
+ h+='<details class="box ind-detalhes" '+(S.ind?'open':'')+'><summary>'+(manualAtual?(exibeEntregas()?'Entrega do manual':'Apuração no 3º ciclo'):'Fichas de apuração ('+rows.length+')')+'</summary><div class="list">'+(rows.map(r=>'<div class="record"><div class="between"><b>'+E(cityName(r))+' · '+E(nomeIndicador(r.codigo))+'</b>'+doc(r,r.indicador)+'</div><p>'+E(r.indicador)+'</p>'+details([['Resultado',r.qualificacao==='100% apurado'?'100% apurado':r.valor==null||r.valor===''?'Sem resultado numérico':fmt(r.valor)+' '+(r.unidade||'')],['Situação da apuração',r.qualificacao==='100% apurado'?null:r.qualificacao],['Período',r.periodo],['Observação',r.observacao]])+'</div>').join('')||empty('Sem resultado registrado para o período e o recorte selecionados.'))+'</div></details>';$('body').innerHTML=h
 }
 function evidence(){const evidence=S.c===3?[...db.evid,...db.dec,...db.audit]:[];const rec=indicatorRows().filter(r=>r.arquivo);const rows=[...evidence.filter(allowed),...rec,...uniq(rowsFor().filter(allowed),'arquivo')];$('body').innerHTML='<section class="box"><h2>Registros documentais</h2><div class="list">'+(rows.map(r=>'<div class="row"><div><b>'+E(r.informacao||r.decisao||r.divergencia||r.indicador||r.arquivo||r.item)+'</b><small>'+E(cityName(r))+'</small></div>'+doc(r)+'</div>').join('')||empty('Sem documento neste recorte.'))+'</div></section>'}
 function dataCalendario(value){
@@ -305,10 +348,12 @@ function events(){
  }
  for(const [i,r] of [...db.agenda,...ext.agenda].entries()){
   if(+r.ciclo!==S.c)continue;
+  // Os registros originais continuam disponíveis no fechamento.
+  if(exibeEntregas()&&!r.municipio_id&&['Marco AEST (histórico)','Linha de base original'].includes(r.tipo)&&/Conclusão (?:do Manual|de mais 2 inventários|do inventário de emissões veiculares)/i.test(r.titulo))continue;
   if(i<db.agenda.length&&r.tipo==='Prazo de atividade'&&!r.revisao_manual&&!ext.ajustes?.['agenda|'+i])continue;
   const data=dataCalendario(r.data);if(data)out.push({...r,data,grupo:'Agenda oficial'})
  }
- if(S.c===3)for(const r of RT3.institucional.macro)out.push({...r,tipo:'Marco do cronograma de 12/08/2026',grupo:'Agenda oficial',arquivo:'Cronograma_PCEA.xlsx'});
+ if(S.c===3)for(const r of marcosDoPlano())out.push({...r,tipo:exibeEntregas()?'Marco do plano':'Marco do cronograma de 12/08/2026',grupo:'Agenda oficial',arquivo:r.arquivo||'Cronograma_PCEA.xlsx'});
  return out.filter(r=>(!S.m||r.municipio_id===S.m||r.grupo==='Agenda oficial'&&!r.municipio_id)&&(!S.a||+r.acao_id===S.a||r.grupo==='Agenda oficial'&&!r.acao_id)).sort((a,b)=>a.data.localeCompare(b.data)||a.titulo.localeCompare(b.titulo,'pt-BR'))
 }
 const categoriasAgenda=['Prazo previsto','Conclusão registrada','Término a conferir','Agenda oficial'];
@@ -335,6 +380,7 @@ function render(){const anterior=document.querySelector('.picker-rail>div');cons
  const rotulos={'Acompanhamento':'Plano','Figuras do relatório':'Relatório'};
  menu($('tabs'),Object.entries(navIcons).map(([t,p])=>[t,t,'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+p+'"/></svg><span>'+E(rotulos[t]||t)+'</span>']),S.tab,changeTab,'tab');$('context').textContent=(S.c+'º ciclo')+(S.tab==='Calendário'?' · Agenda geral':' · '+S.tab);$('title').textContent=S.tab==='Calendário'?'Agenda do plano':db.municipios[S.m]||'Consolidado geral';$('actionbox').hidden=false;$('cities').hidden=false;
  const feam=S.tab==='FEAM';if(feam){$('actionbox').hidden=true;$('title').textContent='Fiscalização da FEAM';$('context').textContent=db.municipios[S.m]||'Consolidado estadual'} const cmp=S.tab==='Comparativo',rel=S.tab==='Figuras do relatório';if(rel||cmp){$('actionbox').hidden=true;$('cities').hidden=true;$('title').textContent=cmp?'Comparativo de ciclos':'Figuras do relatório';$('context').textContent=cmp?'Até o '+S.c+'º ciclo':S.c+'º ciclo'} $('cycle').disabled=false;document.querySelector('.shell').classList.toggle('full-report',rel||cmp); if(feam){if(S.c>3)feamNova();else if(S.c===3)painelFeam();else $('body').innerHTML=notaProcesso('FEAM')+note('A revisão documental está disponível no 3º ciclo.')}else if(cmp)comparativo();else if(rel)galeria();else if(S.tab==='Acompanhamento')plan();else if(S.tab==='Indicadores')indicators();else if(S.tab==='Calendário')calendar();else evidence();
+ exibirPeriodo();
  const lista=document.querySelector('.picker-rail>div');
  if(lista&&lista.querySelector){
   lista.scrollTop=rolagem;
@@ -346,7 +392,7 @@ function render(){const anterior=document.querySelector('.picker-rail>div');cons
   }
  }
 }
-$('body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-abrir-feam'))changeTab('FEAM');else if(b.dataset.marco){S.dia=b.dataset.marco;S.mes=S.dia.slice(0,7);S.agendaTipo='Agenda oficial';render()}else if(b.hasAttribute('data-agenda-tipo')){S.agendaTipo=b.dataset.agendaTipo;S.dia='';render()}else if(b.dataset.mes){const [y,m]=S.mes.split('-').map(Number);S.mes=new Date(Date.UTC(y,m-1+Number(b.dataset.mes),15)).toISOString().slice(0,7);S.dia='';render()}else if(b.dataset.agendaItem){const r=rowsFor().find(v=>v.item_id===b.dataset.agendaItem);if(r){S.m=r.municipio_id;S.a=+r.acao_id;reset();S.item=r.item_id;S.act=b.dataset.agendaAct;changeTab('Acompanhamento')}}else if(b.dataset.voltar==='acao')pickItem('');else if(b.dataset.voltar==='bloco')pickAct('');else if(b.dataset.mode){S.mode=b.dataset.mode;render()}else if(b.dataset.a)setAction(+b.dataset.a);else if(b.dataset.item)pickItem(b.dataset.item);else if(b.dataset.act)pickAct(b.dataset.act);else if(b.dataset.date){S.dia=b.dataset.date;render()}else if(b.hasAttribute('data-clear-day')){S.dia='';render()}});
+$('body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.posicao){S.fechado=b.dataset.posicao==='fechado';render();document.querySelector('[data-posicao][aria-pressed=true]')?.focus({preventScroll:true});return}if(b.hasAttribute('data-abrir-feam'))changeTab('FEAM');else if(b.dataset.marco){S.dia=b.dataset.marco;S.mes=S.dia.slice(0,7);S.agendaTipo='Agenda oficial';render()}else if(b.hasAttribute('data-agenda-tipo')){S.agendaTipo=b.dataset.agendaTipo;S.dia='';render()}else if(b.dataset.mes){const [y,m]=S.mes.split('-').map(Number);S.mes=new Date(Date.UTC(y,m-1+Number(b.dataset.mes),15)).toISOString().slice(0,7);S.dia='';render()}else if(b.dataset.agendaItem){const r=rowsFor().find(v=>v.item_id===b.dataset.agendaItem);if(r){S.m=r.municipio_id;S.a=+r.acao_id;reset();S.item=r.item_id;S.act=b.dataset.agendaAct;changeTab('Acompanhamento')}}else if(b.dataset.voltar==='acao')pickItem('');else if(b.dataset.voltar==='bloco')pickAct('');else if(b.dataset.mode){S.mode=b.dataset.mode;render()}else if(b.dataset.a)setAction(+b.dataset.a);else if(b.dataset.item)pickItem(b.dataset.item);else if(b.dataset.act)pickAct(b.dataset.act);else if(b.dataset.date){S.dia=b.dataset.date;render()}else if(b.hasAttribute('data-clear-day')){S.dia='';render()}});
 $('brand').src=db.logo;bind('cycle',setCycle);bind('citySelect',setCity);bind('actionSelect',v=>setAction(+v));$('credits').innerHTML=baseDoPlano()+'Base consolidada do PCEA-MG e remessa municipal. Símbolo institucional do PCEA-MG. Brasões: '+names.map(m=>'<a rel="noopener" target="_blank" href="'+E(db.brasoes[m].fonte)+'">'+E(db.municipios[m])+'</a>').join(' · ');
 if(/^https:\/\/(app|app\.powerbi)\.powerbi\.com\//.test(ext.powerbi||'')||/^https:\/\/app\.powerbi\.com\//.test(ext.powerbi||''))$('links').innerHTML='<a rel="noopener" target="_blank" href="'+E(ext.powerbi)+'">Abrir no Power BI ↗</a>';
 if(location.hostname==='127.0.0.1'||location.hostname==='localhost')fetch('/api/info').then(r=>r.json()).then(v=>{if(v.pceaAdmin)$('links').insertAdjacentHTML('beforeend',' <a href="/admin">Administração</a>')}).catch(()=>{});

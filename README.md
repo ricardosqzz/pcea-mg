@@ -12,6 +12,16 @@ Escolha o ciclo e um dos oito municípios na coluna esquerda. O símbolo do PCEA
 
 O seletor do gráfico alterna entre rosca e barras. Confira a unidade selecionada, ações e subações ou atividades, ao interpretar o denominador. Na aba Indicadores, escolha a ação e o indicador para consultar sua unidade, período e situação de apuração. A primeira apuração é semestral. No Calendário, filtre por município, ação, mês e tipo de registro. Um prazo com dia definido aparece na data prevista. Um término datado com situação concluída aparece na data de conclusão. Términos com situação divergente ficam em “Término a conferir”. Os marcos oficiais gerais acompanham a seleção. Use “Abrir registro” para acessar a ficha de origem. O controle no cabeçalho alterna entre claro e escuro e guarda a preferência no navegador.
 
+## Plano atualizado
+
+Na aba **Plano**, o botão **Plano atualizado** inclui as entregas posteriores à apuração trimestral. O botão **Fechamento do 3º ciclo** recupera a posição usada no relatório. A escolha acompanha a navegação entre Plano, Indicadores e Calendário. Relatório e Comparativo usam a base consolidada do ciclo.
+
+A Semad elaborou 5 dos 14 capítulos do manual até setembro, 9 até outubro e 14 até novembro. A elaboração é uma entrega estadual da Ação 3, registrada nos oito municípios. A contagem por município passa de 19 para 27 itens concluídos e de 115 para 107 em andamento. Os 134 itens com avanço permanecem os mesmos.
+
+Na Ação 5, os inventários concluídos são os de Belo Horizonte, Contagem, Conceição do Mato Dentro e Ipatinga. O plano acompanha separadamente a atualização de dados, a entrega de ferramentas e a publicação na IDE-Sisema. A elaboração de um inventário não encerra a ação contínua.
+
+As entregas e os vínculos com as atividades das planilhas municipais ficam em EntregasPCEA no arquivo revisoes.js. As alterações administrativas têm precedência. O acompanhamento atualizado não cria outro ciclo. As planilhas dos próximos ciclos mantêm suas próprias apurações.
+
 ## Terceiro ciclo
 
 A base M81 de 03/12/2026 reúne 195 itens (80 ações municipais e 115 subações) e 821 atividades nas oito planilhas. Há 19 itens concluídos, 115 em andamento, 58 não iniciados e três em definição. Dos 195, 134 apresentam avanço (68,7%). As atualizações são consolidadas a partir das informações recebidas dos atores responsáveis por cada ação.
@@ -26,7 +36,7 @@ Na Ação 3, foram elaborados cinco dos 14 capítulos. Na Ação 4, a FEAM tem 1
 
 ## Atualizar um ciclo por planilha
 
-1. Baixe [o modelo do 4º ciclo](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx?v=4.1). A aba **Ciclo** identifica o período de 01/10 a 31/12/2026 e a meta anual da Ação 5. Confira as [instruções de preenchimento](./ciclos).
+1. Baixe [o modelo do 4º ciclo](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx?v=4.2). A aba **Ciclo** identifica o período de 01/10 a 31/12/2026 e a meta anual da Ação 5. Confira as [instruções de preenchimento](./ciclos).
 2. Na [pasta ciclos](./ciclos), use **Add file → Upload files**. Envie o arquivo `.xlsx`, por exemplo `ciclo-04.xlsx`. Para corrigir uma planilha anterior, use o mesmo nome.
 3. Para revisar antes da publicação, envie para uma nova branch, abra um pull request e aguarde **Validar planilhas e montar painel** na aba **Checks**. Incorpore o pull request na `main` após a validação. A aba **Actions** acompanha a publicação. Se houver erro, consulte o arquivo, a aba e a linha informados no registro do workflow.
 4. Escolha o novo ciclo no seletor do painel para consultar as ações, os indicadores e o calendário. Valores históricos mantidos aparecem como **Sem nova apuração**.

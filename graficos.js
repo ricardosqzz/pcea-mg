@@ -54,7 +54,7 @@ const Graficos = (() => {
   }
   const legend=cats=>legendaCentral(cats.map((c,i)=>[c,color(c,i)]));
   const axis=(left,width,max,pc,xY=y)=>{line(left,xY,left+width,xY);for(let i=0;i<=4;i++){const v=max*i/4;if(!pc&&!Number.isInteger(v))continue;line(left+width*i/4,xY,left+width*i/4,xY+5);txt(left+width*i/4,xY+22,fmt(v)+(pc?'%':''),13,400,'middle',cinza)}};
-  const statusText=(r,codigo)=>r.rotulo?r.rotulo:r.estado==='100% apurado'&&r.v===100?'100% apurado'+(r.d!=null?' · '+r.n+'/'+r.d:''):r.v==null?(/pendente/i.test(r.estado||'')?'Sem atualização':r.estado||'Sem informação'):fmt(r.v,f.unidade==='%'&&codigo!=='A5_INV_VEIC')+(f.unidade==='%'?'%':'')+(r.d!=null?' · '+r.n+'/'+r.d:'')+(r.estado==='1º semestre'?' · 1º sem.':'');
+  const statusText=(r,codigo)=>r.rotulo?r.rotulo:r.estado==='100% apurado'&&r.v===100?'100% apurado'+(r.d!=null?' · '+r.n+'/'+r.d:''):r.v==null?(/pendente/i.test(r.estado||'')?'Sem atualização':r.estado||'Sem informação'):fmt(r.v,f.unidade==='%'&&!['A3_MANUAL','A5_INV_VEIC'].includes(codigo))+(f.unidade==='%'?'%':'')+(r.d!=null?' · '+r.n+'/'+r.d:'')+(r.estado==='1º semestre'?' · 1º sem.':'');
   const corSituacao=(nome,i)=>f.atividades&&nome==='Não iniciado'?'#C24949':color(nome,i);
   if(f.tipo==='composicao'){
    const totals=f.values.map(sum),n=f.panels.length,compact=n===1&&modo==='Rosca';
