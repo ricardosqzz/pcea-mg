@@ -271,7 +271,7 @@ function indicators(){const raw=indicatorRows(),codes=db.catalogo.filter(r=>!S.a
  }
  if(S.c===3&&S.ind==='A5_INV_VEIC'&&rows.length){
   const f=RT3.figuras.find(f=>f.id==='figura_10');
-  h+='<section class="box">'+graficoPainel({...f,id:'indicador_A5_INV_VEIC_c3',titulo:'Inventários veiculares',sub:'Posição em 30/09/2026',panels:f.panels.filter(p=>p.codigo===S.ind),nota:''})+'</section>';
+  h+='<section class="box">'+graficoPainel({...f,id:'indicador_A5_INV_VEIC_c3',titulo:'Inventários veiculares',sub:'Cobertura e meta anual',panels:f.panels.filter(p=>p.codigo===S.ind),nota:''})+'</section>';
   temResultado=true;
  }
  if(S.c===3&&S.ind.startsWith('A9_')){
