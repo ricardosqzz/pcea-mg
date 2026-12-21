@@ -160,3 +160,14 @@ html[data-theme=escuro] .cadastro{color:#9dd9c5}
  .rt-art svg.anexo-municipal{min-width:925px}
  .chart-scroll-hint{display:block;margin-top:10px;color:var(--muted);font-size:.8rem}
 }
+.posicao-plano{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 14px}
+.posicao-plano .switch{flex-wrap:wrap}
+.posicao-plano small{color:var(--muted);font-size:.91rem}
+.entregas-plano button{display:flex;align-items:baseline;gap:.5rem 1rem;width:100%;text-align:left;color:var(--ink);padding:.8rem .25rem;border:0;border-radius:0;border-top:1px solid var(--line);background:transparent;flex-wrap:wrap}
+.entregas-plano button strong{color:var(--ink);min-width:16rem}
+.entregas-plano button strong:after{content:' ›'}
+.entregas-plano button span{flex:1 1 20rem;font-weight:400}
+.entregas-plano button:hover strong{text-decoration:underline}
+.produto-veicular{border-left:3px solid var(--green);padding:.4rem .9rem;margin:.6rem 0;font-size:.96rem}
+.produto-veicular p{margin:.15rem 0 0;color:var(--muted)}
+@media(max-width:560px){.posicao-plano .switch{display:flex;width:100%}.posicao-plano button{flex:1;white-space:normal}.entregas-plano button strong{min-width:0}}

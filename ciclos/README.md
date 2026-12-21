@@ -1,6 +1,6 @@
 # Atualização do 4º ciclo do PCEA-MG
 
-[Baixar o modelo de outubro a dezembro de 2026](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx?v=4.1)
+[Baixar o modelo de outubro a dezembro de 2026](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx?v=4.2)
 
 | Aba | Preenchimento |
 | --- | --- |
@@ -8,6 +8,8 @@
 | Indicadores | As linhas já identificam o município ou órgão. Digite a contagem do período em Resultado. Para percentuais, use o resultado ou informe numerador e denominador. A coluna J é a última referência. Para a Ação 9, informe o ano de referência e a estação. |
 | Execução | A planilha contém 195 ações e subações e 821 atividades. Mantenha as linhas sem mudança. Edite as descrições, situações, responsáveis e datas quando necessário. Preserve os identificadores de A a D. |
 | Fiscalização | Em B a E, informe o total da lista e os alvos únicos acumulados por órgão. Em F e G, informe os alvos com vistoria concluída e auto disponível e o total da lista estadual. As colunas H e I recebem as metas municipais confirmadas. |
+
+O modelo mantém o resultado do 3º ciclo na coluna de referência. Na Ação 3, a apuração do 4º ciclo já traz os 14 capítulos elaborados. Na Ação 5, a aba **Execução** identifica os quatro inventários concluídos na coluna **Conferência da origem**. Atualize as atividades contínuas conforme as informações dos municípios.
 
 Em **Indicadores**, uma célula de resultado vazia e sem fração mantém o último valor disponível sob “Sem nova apuração”. Sem referência anterior o registro fica pendente. Zero é uma apuração. A opção “Não aplicável” retira a linha do universo de cálculo. Uma nova apuração de contagem registra apenas o período do ciclo. A Ação 3 considera os capítulos elaborados até o fim do ciclo e a Ação 5 usa a cobertura acumulada dos oito municípios.
 

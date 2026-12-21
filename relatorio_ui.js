@@ -39,7 +39,7 @@ const artigosPorAcao={
 function fichaAcao(id){
  const [objetivo,...normas]=objetivos[id];
  const links=normas.map(k=>[leis[k][0]+', '+artigosPorAcao[id][k],leis[k][1]]).map(([n,u])=>'<a target="_blank" rel="noopener" href="'+E(u)+'">'+E(n)+' ↗</a>').join('');
- return '<section class="action-brief"><strong>Objetivo da ação</strong><p>'+E(objetivo)+'</p><strong>Referências normativas da ação</strong><div>'+links+'</div>'+baseDoPlano()+(id===3&&S.c===3?'<p>'+E(textoManual)+'</p>':'')+'</section>'
+ return '<section class="action-brief"><strong>Objetivo da ação</strong><p>'+E(objetivo)+'</p><strong>Referências normativas da ação</strong><div>'+links+'</div>'+baseDoPlano()+(id===3&&S.c===3?'<p>'+E(textoManual())+'</p>':'')+(id===5&&exibeEntregas()?'<p>'+E(textoInventarios())+'</p>':'')+'</section>'
 }
 function notaProcesso(id){
  const dados=RT3.institucional.sei;const numero=dados[id]||dados[db.municipios[id]];
@@ -182,13 +182,13 @@ function navegacao(titulo,atributo,selecionado,opcoes){
  return '<nav class="picker-rail" aria-label="'+E(titulo)+'"><h2>'+E(titulo)+'</h2><div>'+itens.join('')+'</div></nav>'
 }
 function macroAgenda(){
- const rows=RT3.institucional.macro.filter(r=>(!S.a||!r.acao_id||r.acao_id===S.a)&&(!S.m||!r.municipio_id||r.municipio_id===S.m));
- return '<details class="box macro"><summary>Cronograma macro do plano</summary><p>Planejamento de referência de 12/08/2026. As situações abaixo retratam a data da planilha.</p>'+rows.map(r=>'<button class="macro-row" data-marco="'+r.data+'"><time>'+date(r.data)+'</time><span><strong>'+E(r.titulo)+'</strong><small>'+E(r.responsavel)+' · '+E(r.situacao)+'</small></span></button>').join('')+'</details>'
+ const rows=marcosDoPlano().filter(r=>(!S.a||!r.acao_id||r.acao_id===S.a)&&(!S.m||!r.municipio_id||r.municipio_id===S.m));
+ return '<details class="box macro"><summary>Cronograma macro do plano</summary><p>'+(exibeEntregas()?'Cronograma de referência com as entregas atualizadas das Ações 3 e 5.':'Planejamento de referência de 12/08/2026. As situações abaixo retratam a data da planilha.')+'</p>'+rows.map(r=>'<button class="macro-row" data-marco="'+r.data+'"><time>'+date(r.data)+'</time><span><strong>'+E(r.titulo)+'</strong><small>'+E(r.responsavel)+' · '+E(r.situacao)+'</small></span></button>').join('')+'</details>'
 }
 const fichaIndicador={
  A1_INV:['Inventários municipais','Parcela das etapas concluídas para elaborar o inventário de emissões do município.'],
  A2_INV_ANALISE:['Análise de inventários','Parcela dos inventários atualizados que passaram pela análise estadual.'],
- A3_MANUAL:['Manual de controle','Avanço na elaboração do manual de tecnologias de controle. O terceiro ciclo considera os capítulos elaborados.'],
+ A3_MANUAL:['Manual de controle','O indicador acompanha a elaboração dos 14 capítulos do manual de apoio técnico à fiscalização ambiental.'],
  A4_FISC:['Fiscalização de fontes fixas','Proporção de empreendimentos fiscalizados no universo e no período informados. A avaliação estadual da FEAM acompanha os resultados municipais desta ação.'],
  A5_INV_VEIC:['Inventários de tráfego','Parcela dos oito municípios com inventário veicular concluído. A meta anual acompanha as entregas de 2026.'],
  A6_CEN:['Cenários de mobilidade','Número de cenários de avaliação ambiental elaborados no período.'],
@@ -201,8 +201,7 @@ const fichaIndicador={
  A10_EDA:['Capacitação em EDA','Número de servidores com capacitação concluída para análise de estudos de dispersão atmosférica.']
 };
 const painelElaboracaoManual=RT3.figuras.find(f=>f.id==='figura_10').panels.find(p=>p.codigo==='A3_MANUAL');
-const entregaAtualManual=painelElaboracaoManual.rows.at(-1);
-const legendaEntregaManual=entregaAtualManual.n+' de '+entregaAtualManual.d+' capítulos · '+entregaAtualManual.nome.toLowerCase();
+const legendaManual=r=>r.numerador+' de '+r.denominador+' capítulos · '+r.periodo.toLowerCase();
 function cartoesIndicadores(codes,raw){
  const cobertura=S.c>=3?coberturaDoRecorte():[];
  let h='';
@@ -214,8 +213,12 @@ function cartoesIndicadores(codes,raw){
    const referencia=rs.some(r=>/referência anterior|sem nova apuração/i.test(r.qualificacao));
    const manualAtual=S.c===3&&id==='A3_MANUAL'&&nums.length===1;
    const completo=rs.length===1&&rs[0].qualificacao==='100% apurado';
-   let valor=manualAtual?fmt(entregaAtualManual.v)+'%':completo?'100% apurado':rs.length===1&&nums.length?fmt(nums[0].valor)+' '+(nums[0].unidade||''):rs.length?nums.length+'/'+rs.length:'Sem ficha';
+   let valor=manualAtual?fmt(nums[0].valor)+'%':completo?'100% apurado':rs.length===1&&nums.length?fmt(nums[0].valor)+' '+(nums[0].unidade||''):rs.length?nums.length+'/'+rs.length:'Sem ficha';
    let periodo=referencia?'Sem nova apuração':rs.length===1&&rs[0].qualificacao?situacaoNoGrafico(rs[0].qualificacao):'Fichas com valor';
+   if(S.c===3&&id==='A5_INV_VEIC'&&nums.length===1){
+    valor=fmt(nums[0].valor)+'%';
+    periodo=nums[0].numerador+' de '+nums[0].denominador+' municípios';
+   }
    if(S.c>=3&&nivel!=='Estadual'){
     const atuais=cobertura.filter(a=>a.codigo===id&&a.ator!=='FEAM');
     const novas=atuais.filter(a=>a.situacao===0).length,anteriores=atuais.filter(a=>a.situacao===1).length;
@@ -227,7 +230,7 @@ function cartoesIndicadores(codes,raw){
      periodo='Sem nova apuração';
     }
    }
-   h+='<button class="ind-card" data-indicador="'+E(id)+'"><small>'+E(c.acao)+'</small><strong>'+E(nomeIndicador(id))+'</strong><b>'+E(valor)+'</b><span>'+E(manualAtual?legendaEntregaManual:completo?'':rs.length?periodo:'Sem apuração neste recorte')+'</span></button>'
+   h+='<button class="ind-card" data-indicador="'+E(id)+'"><small>'+E(c.acao)+'</small><strong>'+E(nomeIndicador(id))+'</strong><b>'+E(valor)+'</b><span>'+E(manualAtual?legendaManual(nums[0]):completo?'':rs.length?periodo:'Sem apuração neste recorte')+'</span></button>'
   }h+='</div></section>'
  }return h
 }
@@ -247,10 +250,10 @@ function graficoPainel(f,modo=S.mode){
  return '<p class="chart-scroll-hint">Deslize para percorrer o gráfico.</p><div class="rt-art" tabindex="0" role="region" aria-label="'+E(f.titulo)+'">'+g.svg+'</div><div class="export-tools"><button type="button" class="chart-expand" data-ampliar="'+E(f.id)+'">Ampliar gráfico</button><div class="chart-downloads" role="group" aria-label="Baixar gráfico">'+['png','svg','csv'].map(t=>'<button type="button" aria-label="Baixar '+t.toUpperCase()+'" data-export="'+E(f.id)+'" data-formato="'+t+'">'+t.toUpperCase()+'</button>').join('')+'</div></div>'+(['figura_01','figura_03','figura_04','figura_10','figura_15'].includes(f.id)?note(f.nota):'')+tabela
 }
 function recorteAtual(){
- return (S.c+'º ciclo')+' · '+(db.municipios[S.m]||'Consolidado geral')+(S.a?' · Ação '+S.a:'')+(S.item?' · '+(rowsFor().find(r=>r.item_id===S.item)?.item||''):'')+(S.act?' · atividade selecionada':'')
+ return periodoPlano()+' · '+(db.municipios[S.m]||'Consolidado geral')+(S.a?' · Ação '+S.a:'')+(S.item?' · '+(rowsFor().find(r=>r.item_id===S.item)?.item||''):'')+(S.act?' · atividade selecionada':'')
 }
 function composicaoAtual(titulo,values,unit,nota){
- return {id:'situacao_c'+S.c+(S.m?'_'+S.m:'')+(S.a?'_a'+S.a:''),titulo,tipo:'composicao',sub:recorteAtual(),cats:values.map(x=>x[0]),values:[values.map(x=>x[1])],panels:[S.c+'º ciclo'],unidade:unit,nota,fonte:'Fonte: PCEA-MG · registros do acompanhamento selecionado.'}
+ return {id:'situacao_c'+S.c+(S.m?'_'+S.m:'')+(S.a?'_a'+S.a:''),titulo,tipo:'composicao',sub:recorteAtual(),cats:values.map(x=>x[0]),values:[values.map(x=>x[1])],panels:[periodoPlano()],unidade:unit,nota,fonte:'Fonte: PCEA-MG · registros do acompanhamento selecionado.'}
 }
 const indicadoresMunicipais=['A1_INV','A4_FISC','A6_CEN','A7_OP','A7_ETAPAS','A8_EDAMB','A10_EDA'];
 const indicadoresDasFiguras={figura_09:'A1_INV',figura_12:'A6_CEN',figura_13:'A7_OP',figura_14:'A7_ETAPAS',figura_15:'A8_EDAMB',figura_17:'A10_EDA'};
