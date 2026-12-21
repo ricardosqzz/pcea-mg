@@ -186,14 +186,8 @@ const Graficos = (() => {
     txt(x+13+String(n).length*13.5,y+27,rotulo,16,650,'start',cor);
     add('Total','Total de registros aplicáveis',f.cats[i],n,'combinações',n,aplicaveis,'','');
    });
-   y+=65;
-   if(f.nota){y+=10;for(const s of wrap(f.nota,114)){txt(49,y,s,15,400,'start',cinza);y+=21}}
-   const complemento=f.rows.find(r=>r.atualizacao)?.atualizacao;
-   if(complemento){
-    txt(49,y+1,complemento.detalhe,15,400,'start',cinza);
-    // Mesma área de impressão e margens da Figura 8 do relatório em Word.
-    return finalizar(title,1010,y+1,36,9);
-   }
+   // A Figura 8 termina no total. Mantenha 8 px abaixo da faixa, inclusive na exportação.
+   return finalizar(title,1010,y+52+8-9,36,9);
   }else if(f.tipo==='fiscalizacao'){
    const cores=['#226B91','#187956','#9F501B'];
    const periodos=f.panels.map(p=>p.nome.split(' · ')[0]);
