@@ -28,14 +28,18 @@ function combinarEdicoes(ed,importados){
  }
  return {...ed,ciclos:[...ciclos.values()].sort((a,b)=>a.id-b.id),registros:[...registros.values()]};
 }
-function aplicarRevisoes(base,ed){
+function aplicarRevisoes(base,ed,planoAtual=false){
  base.semestre=consolidarSemestre(base);
  const updates=ed.ajustes||{},merge=(t,id,r)=>Object.assign(r,updates[t+'|'+id]||{});
  const parents=new Map();
  for(const r of base.expl){if(!r.atividade_id)parents.set(r.item_id,merge('item',r.item_id,r))}
  for(const act of ed.registros||[]){if(act.ciclo===3&&act.kind==='atividade'){const p=parents.get(act.item_id);if(p&&!base.expl.some(r=>r.atividade_id===act.atividade_id))base.expl.push({...p,...act,origem:'Atualização do painel',ref:act.id})}}
  for(const r of base.expl){if(r.atividade_id){merge('atividade',r.atividade_id,r);const parent=parents.get(r.item_id);r.nome=parent.nome;r.situacao_item=parent.situacao_item}}
- for(const r of base.indic)merge('indicador',(r.municipio_id||r.entidade_apuradora)+'|'+r.codigo,r);
+ // A administração edita os produtos atualizados. Preservar o fechamento de setembro.
+ for(const r of base.indic){
+  if(!planoAtual&&['A3_MANUAL','A5_INV_VEIC'].includes(r.codigo))continue;
+  merge('indicador',(r.municipio_id||r.entidade_apuradora)+'|'+r.codigo,r);
+ }
  base.agenda.forEach((r,i)=>merge('agenda',String(i),r));
  if(Object.keys(updates).some(k=>k.startsWith('item|'))){const m=base.metricas.find(r=>r.ciclo_id===3);const count=new Map();for(const r of parents.values()){const s=String(r.situacao_item).toUpperCase();count.set(s,1+(count.get(s)||0))}for(const [key,s] of Object.entries({concluido:'CONCLUÍDO',em_andamento:'EM ANDAMENTO',nao_iniciado:'NÃO INICIADO',em_definicao:'EM DEFINIÇÃO',atrasado:'ATRASADO'}))m[key]=count.get(s)||0;m.com_avanco=m.concluido+m.em_andamento;m.total_itens=parents.size;m.pct_avanco=m.com_avanco/m.total_itens;m.pct_concluido=m.concluido/m.total_itens;base.executivo=m}
  base.ext=ed;return base;
@@ -58,18 +62,16 @@ const EntregasPCEA=(()=>{
   {data:'2026-11-30',inicio:10,fim:14}
  ];
  const inventarios={
-  BH:{observacao:'O inventário do ano-base 2023 está concluído. As atividades de atualização usam uma nova contagem de tráfego.'},
-  CONTAGEM:{observacao:'O inventário do ano-base 2024 foi disponibilizado na IDE-Sisema. A atualização periódica das contagens continua sob responsabilidade municipal.'},
-  CMD:{observacao:'O inventário foi elaborado. A publicação na IDE-Sisema e a disponibilização para cenários têm acompanhamento próprio.'},
-  IPATINGA:{observacao:'O inventário foi elaborado. A publicação na IDE-Sisema, a disponibilização para cenários e a manutenção dos dados têm acompanhamento próprio.'}
+  BH:{mes:9,observacao:'O inventário do ano-base 2023 está concluído. As atividades de atualização usam uma nova contagem de tráfego.'},
+  CONTAGEM:{mes:9,observacao:'O inventário do ano-base 2024 foi disponibilizado na IDE-Sisema. A atualização periódica das contagens continua sob responsabilidade municipal.'},
+  CMD:{mes:11,observacao:'O inventário foi incorporado em novembro de 2026. A publicação na IDE-Sisema e a disponibilização para cenários têm acompanhamento próprio.'},
+  IPATINGA:{mes:11,observacao:'O inventário foi incorporado em novembro de 2026. A publicação na IDE-Sisema, a disponibilização para cenários e a manutenção dos dados têm acompanhamento próprio.'}
  };
- // Referências às linhas do plano municipal. Não antecipar as atualizações de
- // BH, a entrega de ferramentas, a publicação de outros inventários ou a subação 5.1.
- // O relatório confirma o encaminhamento e a publicação na IDE-Sisema em Contagem.
- const etapasVeiculares={CONTAGEM:[23,24]};
  const fonteManual='Manual de Apoio Técnico à Fiscalização Ambiental de Empreendimentos · entregas dos capítulos 6 a 14';
  const fonteVeicular='Monitoramento dos Projetos Estratégicos do PCEA-MG · inventários de emissões veiculares';
  function montar(base){
+  const veicular={...base.indic.find(r=>r.codigo==='A5_INV_VEIC'),...base.complementoA5,
+   ...base.ext?.ajustes?.['indicador|SEMAD-MG|A5_INV_VEIC']};
   const registro=base.indic.find(r=>r.codigo==='A3_MANUAL');
   const total=registro.denominador;
   const ultima=manual.at(-1);
@@ -94,10 +96,6 @@ const EntregasPCEA=(()=>{
   for(const [m,produto] of Object.entries(inventarios)){
    const id='3|'+m+'|Ação 5';
    incluir('item|'+id,{produto:'Inventário veicular concluído',observacao:produto.observacao});
-   for(const linha of etapasVeiculares[m]||[]){
-    incluir('atividade|'+id+'|'+linha,{situacao:'CONCLUÍDO',arquivo:fonteVeicular,
-     observacao:'Inventário do ano-base 2024 disponível na IDE-Sisema.'});
-   }
   }
   // As correções de administradores têm precedência sobre os campos atualizados.
   function revisar(r){
@@ -118,13 +116,13 @@ const EntregasPCEA=(()=>{
   metricas.com_avanco=metricas.concluido+metricas.em_andamento;
   const indicador={...registro,numerador:ultima.fim,valor:percentual,periodo:'Até 30/11/2026',qualificacao:'Elaboração concluída',
    arquivo:fonteManual,observacao:descricao,...base.ext?.ajustes?.['indicador|SEMAD-MG|A3_MANUAL']};
-  return {expl,metricas,indicador,descricao};
+  return {expl,metricas,indicador,veicular,descricao};
  }
  function cronograma(marcos){
   const lista=marcos.map(r=>{
    if(r.acao_id===3&&r.data===manual[1].data)return {...r,titulo:'Entrega dos capítulos 10 a 14 do manual · 14 de 14 elaborados',situacao:'Concluído',arquivo:fonteManual,ref:'Capítulos 10 a 14'};
    if(r.acao_id===5&&r.municipio_id==='CONTAGEM')return {...r,situacao:'Concluído'};
-   if(r.acao_id===5&&r.data==='2026-12-30')return {...r,titulo:'Prazo do cronograma para os inventários de Conceição do Mato Dentro e Ipatinga',situacao:'Concluído',arquivo:fonteVeicular,observacao:'Os dois inventários foram concluídos. A data indica o prazo do cronograma.'};
+   if(r.acao_id===5&&r.data==='2026-12-30')return {...r,titulo:'Inventários de Conceição do Mato Dentro e Ipatinga · concluídos em novembro',situacao:'Concluído',arquivo:fonteVeicular,observacao:'A data de dezembro indica o prazo do cronograma. As duas entregas já constavam na atualização de novembro.'};
    return r;
   });
   lista.push({acao_id:3,titulo:'Entrega dos capítulos 6 a 9 do manual · 9 de 14 elaborados',data:manual[0].data,situacao:'Concluído',responsavel:'NQA',arquivo:fonteManual,ref:'Capítulos 6 a 9'});

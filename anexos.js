@@ -25,7 +25,8 @@ const AnexosMunicipais=(()=>{
   return inst.empreendimentosFiscalizacao[m].alvos.map(([nome,,,registro])=>{
    const local=prefeitura[m]?.[nome]||'--';
    const af=(registro.match(/\b\d{6}\b/g)||[]).filter(n=>autos.has(n));
-   return {nome:apelidos[nome]||nome,local,feam:af.length?'AF '+af.join(' e '):'--'};
+   const pendencia=m==='TIMOTEO'&&nome==='Aperam'?'Vistoria informada em 23/06/2026 · cópia do auto pendente':'--';
+   return {nome:apelidos[nome]||nome,local,feam:af.length?'AF '+af.join(' e '):pendencia};
   });
  }
  const verde='#126B62',tinta='#19394B',cinza='#476173';
@@ -71,7 +72,9 @@ const AnexosMunicipais=(()=>{
      if(varias&&w>=String(n).length*8)txt(pos+w/2,y+4.8,n,14,700,'middle',[2,3].includes(j)?tinta:'white');
      pos+=w;
     });
-    txt(pos+6,y+5,total,15,700,'start',total?tinta:'#718696');
+    const atraso=vs[f.cats.indexOf('Atrasado')]||0;
+    const exibir=atraso&&pos+116<x+largura;
+    txt(pos+6,y+5,exibir?total+' · '+atraso+' em atraso':total,exibir?13:15,700,'start',atraso?'#983F38':total?tinta:'#718696');
    });
   });
   return {w:1200,h:fim};

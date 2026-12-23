@@ -14,7 +14,7 @@ O seletor do gráfico alterna entre rosca e barras. Confira a unidade selecionad
 
 ## Plano atualizado
 
-Na aba **Plano**, o botão **Plano atualizado** inclui as entregas posteriores à apuração trimestral. O botão **Fechamento do 3º ciclo** recupera a posição usada no relatório. A escolha acompanha a navegação entre Plano, Indicadores e Calendário. Relatório e Comparativo usam a base consolidada do ciclo.
+O 3º ciclo abre no fechamento de 30 de setembro de 2026. Na aba **Plano**, o botão **Plano atualizado** inclui as entregas posteriores à apuração trimestral. O botão **Fechamento do 3º ciclo** recupera a posição usada no relatório. A escolha acompanha a navegação entre Plano, Indicadores e Calendário. Relatório e Comparativo usam a base consolidada do ciclo.
 
 A Semad elaborou 5 dos 14 capítulos do manual até setembro, 9 até outubro e 14 até novembro. A elaboração é uma entrega estadual da Ação 3, registrada nos oito municípios. A contagem por município passa de 19 para 27 itens concluídos e de 115 para 107 em andamento. Os 134 itens com avanço permanecem os mesmos.
 
@@ -28,7 +28,11 @@ A base M81 de 03/12/2026 reúne 195 itens (80 ações municipais e 115 subaçõe
 
 O 3º ciclo considera os resultados até 30/09/2026. Dos 80 registros aplicáveis, 38 foram apurados no trimestre, 28 mantiveram a referência anterior e 14 ficaram pendentes. Os 56 registros municipais incluem 36 novas apurações, seis referências anteriores e 14 pendências.
 
-Na Ação 5, a Figura 8 apresenta uma única apuração de inventários veiculares concluídos em 4 dos 8 municípios prioritários (50%). A Figura 10 também mostra as 3 entregas realizadas das 3 previstas para 2026 (100% da meta). A cobertura e a meta anual correspondem a um único registro entre os 80 do terceiro ciclo.
+As Figuras 8 e 10 distinguem o fechamento de setembro da informação complementar de novembro. Em setembro, Belo Horizonte e Contagem somavam 2 de 8 municípios (25%) e 1 de 3 entregas de 2026 (33,3%). Em novembro, com Conceição do Mato Dentro e Ipatinga, os resultados passaram para 4 de 8 (50%) e 3 de 3 (100%). As duas posições correspondem a um único registro entre os 80 do trimestre.
+
+A Figura 5 classifica a execução. As Figuras 6 e 7 tratam dos prazos. A Ação 2 de Belo Horizonte e a Subação 6.1 de São José da Lapa integram os 115 itens em andamento e estão atrasadas na Figura 7 e nos Anexos I e VIII. O consolidado do Plano detalha as diferenças em relação ao 2º ciclo.
+
+A Ação 9 apresenta as séries de 2023 a 2025 nas estações de referência. O quadro compara a média dos valores disponíveis com o PI-2 e identifica o padrão final usado nas metas. As lacunas permanecem sem valor. A comparação do ozônio é indicativa. O CSV da Figura 16 inclui as concentrações e os padrões.
 
 Na Figura 1, os vínculos da Fundação de Parques Municipais e Zoobotânica de Belo Horizonte integram a categoria Município. A Prefeitura de Belo Horizonte responde pelas subações 8.2, 8.3 e 8.4 na contagem. As 11 atividades desses três blocos são detalhadas à parte.
 
