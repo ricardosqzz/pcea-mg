@@ -167,6 +167,7 @@ def ler_ciclo(wb):
 def ler_execucao(wb, ciclo, municipios, aliases):
     itens, atividades = {}, {}
     campos = campos_opcionais(wb, "Execução", EXECUCAO, ("Eixo", "Fonte emissora"))
+    campos = campos_opcionais(wb, "Execução", campos, ("Conferência da origem",))
     for local, row in linhas(wb, "Execução", campos):
         municipio = escolha(campo(row, "Município"), aliases, "Município", local)
         acao = inteiro(valor(row, "Ação"), 1, 10, "Ação", local)
@@ -189,6 +190,8 @@ def ler_execucao(wb, ciclo, municipios, aliases):
                  "tipo": "Subação" if sub else "Ação",
                  "responsavel": campo(row, "Responsável"), "previsto": previsto, "real": real,
                  "arquivo": campo(row, "Fonte") or f"Planilha do {ciclo}º ciclo"}
+        if "Conferência da origem" in row and campo(row, "Conferência da origem"):
+            comum["observacao"] = campo(row, "Conferência da origem")
         if seq:
             conjunto = atividades
             comum.update(kind="atividade", atividade_id=registro_id, atividade=descricao,

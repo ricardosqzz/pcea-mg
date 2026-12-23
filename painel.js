@@ -63,7 +63,7 @@ function produtoVeicular(id){
 }
 // O atraso é uma dimensão de prazo. A situação de execução continua em andamento.
 function emAtraso(r){
- return S.c===3&&!r.atividade_id&&label(r.situacao_item)==='Em andamento'&&/^2025-/.test(r.previsto);
+ return S.c>=3&&atrasoDe2025(r);
 }
 function situacaoPlano(r){
  return emAtraso(r)?'Em andamento · atrasado':label(r.atividade_id?r.situacao:r.situacao_item);
@@ -271,7 +271,7 @@ function plan(){
  html+='<div class="kpis">'+kpi(itemTotal,executive?'Ações e subações do plano':S.c>3?'Itens com situação registrada':'Ações e subações no recorte')+kpi(acts.length||((S.c===1||S.c===2)?'Sem registro':0),'Atividades documentadas no bloco ou recorte')+(executive?kpi(fmt(100*metric.com_avanco/metric.total_itens)+'%','Itens com avanço'):avancoNovo)+'</div>';
  if(executive && S.c===3)html+=conferencia()+resumoRevisao();
  if(S.c===3&&S.m&&!S.a&&unit!=='Atividades')html+=contextoMunicipal(S.m,0);
- if(S.c===3&&!S.a&&unit!=='Atividades')html+=prazosVencidos(it);
+ if(S.c>=3&&!S.a&&unit!=='Atividades')html+=prazosVencidos(it);
  if(executive&&S.c===3){
   const cap=curvaManual().at(-1);
   html+='<section class="box entregas-plano"><h2>Entregas do plano</h2><button type="button" data-a="3"><strong>Manual de apoio à fiscalização</strong><span>'+cap.n+'/'+cap.d+' capítulos elaborados · '+fmt(cap.v)+'%</span></button><button type="button" data-a="5"><strong>Inventários veiculares</strong><span>'+E(textoInventarios())+'</span></button></section>';

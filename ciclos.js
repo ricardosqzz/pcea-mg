@@ -53,9 +53,8 @@ function coberturaNova(id,base){
   const codigo=c.codigo_indicador,r=linha(codigo,rotulosCobertura[codigo]);
   return codigo==='A4_FISC'?[r,linha(codigo,'A4 FEAM · meta anual',true)]:[r];
  });
- const {n,d}=totalEstadual(id);
  return {...base,abas:'Fichas dos responsáveis e séries por ciclo',sub:id+'º ciclo · posição em '+dataBR(fichaCiclo(id).fim),cats,rows,
-  nota:'FEAM · '+n+' de '+d+' alvos com auto disponível. A cobertura documental e a meta anual têm apurações distintas.'};
+  nota:''};
 }
 function dadosDoPlano(id){
  const anteriores=ateCiclo(id).reverse().map(c=>rowsFor(c.id).filter(r=>r.kind==='item'));
@@ -79,6 +78,10 @@ function responsaveis(r){
  const achados=mapeamento.filter(([re])=>re.test(nome)).map(([,v])=>v);
  return achados.length?achados:[r.responsavel||'Não informado'];
 }
+// O atraso é uma classificação de prazo. A situação de execução continua em andamento.
+function atrasoDe2025(r){
+ return !r.atividade_id&&label(r.situacao_item)==='Em andamento'&&/^2025-/.test(r.previsto);
+}
 function comparacaoPlano(f,id){
  const ciclos=ateCiclo(id);
  const dados=ciclos.map(c=>dadosDoPlano(c.id).filter(r=>!f.id.startsWith('anexo')||r.municipio===f.sub));
@@ -90,7 +93,7 @@ function comparacaoPlano(f,id){
  const campos={figura_01:responsaveis,figura_02:r=>[rotulosAcoesPrincipais[r.acao_id-1]],
   figura_03:r=>[r.fonte_emissora||'Não informado'],figura_04:r=>[r.eixo||'Não informado'],
   figura_05:r=>[r.estado],figura_06:r=>[r.ano]};
- const extrair=campos[f.id]||campos.figura_05;
+ const extrair=f.tipo==='prazos'?r=>[atrasoDe2025(r)?'Atrasado':r.estado]:campos[f.id]||campos.figura_05;
  const cats=f.id==='figura_06'?anos(f.cats):estender(f.cats,dados.flat().flatMap(extrair));
  const prazos=f.tipo==='prazos';
  const alinhar=v=>cats.map(cat=>v?.[f.cats.indexOf(cat)]??0);

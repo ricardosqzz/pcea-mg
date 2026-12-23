@@ -2,6 +2,7 @@
 import gzip
 import json
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
@@ -30,7 +31,11 @@ def verificar():
     anterior = json.dumps(base)
     with TemporaryDirectory() as tmp:
         pasta = Path(tmp)
-        simular(raiz / "modelo-ciclo.xlsx", pasta / "ciclo-04.xlsx")
+        modelo = raiz / "modelo-ciclo.xlsx"
+        destino = pasta / "ciclo-04.xlsx"
+        copyfile(modelo, destino)
+        parcial = consolidar(pasta, base)
+        simular(modelo, destino)
         dados = consolidar(pasta, base)
     ciclo, = dados["ciclos"]
     assert (ciclo["id"], ciclo["inicio"], ciclo["fim"]) == (4, "2026-10-01", "2026-12-31")
@@ -41,7 +46,22 @@ def verificar():
     apuracoes = [r for r in linhas if r["kind"] == "indicador"]
     assert len(apuracoes) == 84
     assert sum(r["qualificacao"] != "Não aplicável" for r in apuracoes) == 80
-    assert [r["valor"] for r in apuracoes if r["valor"] is not None and r["codigo"] != "A3_MANUAL"] == [50, 0]
+    # Além dos dados reais, a simulação confirma que um percentual e um zero são importados.
+    preenchidos = {(r["codigo"], r["municipio_id"]): r["valor"] for r in parcial["registros"]
+                   if r["kind"] == "indicador" and r["valor"] is not None}
+    assert preenchidos == {("A3_MANUAL", "SEMAD-MG"): 100, ("A5_INV_VEIC", "SEMAD-MG"): 50,
+                           ("A8_EDAMB", "BETIM"): 132 - 88}
+    assert {(r["codigo"], r["municipio_id"]): r["valor"] for r in apuracoes if r["valor"] is not None} == {
+        **preenchidos, ("A1_INV", "BH"): 50, ("A1_INV", "BETIM"): 0}
+    assert ciclo["metaA5"] == {"n": 3, "d": 3}
+    betim = ciclo["fiscalizacao"]["BETIM"]
+    assert betim["local"] == {"n": 2, "d": 11, "vs": [0, 2, 0]}
+    assert betim["estadual"] == {"n": 2, "d": 11}
+    inventario, = [r for r in apuracoes if r["codigo"] == "A5_INV_VEIC"]
+    assert (inventario["numerador"], inventario["denominador"]) == (4, 8)
+    itens = [r for r in linhas if r["kind"] == "item"]
+    assert sum(r["situacao_item"] == "CONCLUÍDO" for r in itens) == 27
+    assert sum("atraso" in r.get("observacao", "") for r in itens) == 2
     manual, = [r for r in apuracoes if r["codigo"] == "A3_MANUAL"]
     assert (manual["numerador"], manual["denominador"], manual["valor"]) == (14, 14, 100)
     assert next(r for r in base["indic"] if r["codigo"] == "A3_MANUAL")["numerador"] == 5
