@@ -40,7 +40,7 @@ Na Ação 3, foram elaborados cinco dos 14 capítulos. Na Ação 4, a FEAM tem 1
 
 ## Atualizar um ciclo por planilha
 
-1. Baixe [o modelo do 4º ciclo](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx?v=4.2). A aba **Ciclo** identifica o período de 01/10 a 31/12/2026 e a meta anual da Ação 5. Confira as [instruções de preenchimento](./ciclos).
+1. Baixe [o modelo do 4º ciclo](https://ricardosqzz.github.io/pcea-mg/modelo-ciclo.xlsx?v=4.3). A aba **Ciclo** identifica o período de 01/10 a 31/12/2026 e a meta anual da Ação 5. Confira as [instruções de preenchimento](./ciclos).
 2. Na [pasta ciclos](./ciclos), use **Add file → Upload files**. Envie o arquivo `.xlsx`, por exemplo `ciclo-04.xlsx`. Para corrigir uma planilha anterior, use o mesmo nome.
 3. Para revisar antes da publicação, envie para uma nova branch, abra um pull request e aguarde **Validar planilhas e montar painel** na aba **Checks**. Incorpore o pull request na `main` após a validação. A aba **Actions** acompanha a publicação. Se houver erro, consulte o arquivo, a aba e a linha informados no registro do workflow.
 4. Escolha o novo ciclo no seletor do painel para consultar as ações, os indicadores e o calendário. Valores históricos mantidos aparecem como **Sem nova apuração**.
