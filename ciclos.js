@@ -17,6 +17,8 @@ function historicoIndicadores(id){
   }
  }
  for(const c of [2,3])for(const r of registrosIndicadores(c))incluir(r,c);
+ // A atualização de novembro só é referência para períodos posteriores ao trimestre.
+ if(fichaCiclo(id)?.fim>='2026-11-30')incluir(atualizacao.veicular,3);
  for(const c of ateCiclo(id)){
   for(const r of ext.registros)if(r.kind==='indicador'&&r.ciclo===c.id)incluir(r,c.id);
  }
@@ -118,13 +120,13 @@ function institucionais(id,f){
  const rs=historicoIndicadores(id);
  const panels=f.panels.map((p,i)=>{
   const codigo=['A2_INV_ANALISE','A3_MANUAL','A5_INV_VEIC'][i],r=rs.find(x=>x.codigo===codigo);
-  const row={nome:i===1?'Capítulos elaborados':p.rows[0].nome,v:r?.valor??null,n:r?.numerador,d:r?.denominador,
+  const row={nome:i===2?'Municípios com inventário concluído':i===1?'Capítulos elaborados':p.rows[0].nome,v:r?.valor??null,n:r?.numerador,d:r?.denominador,
    estado:r?.qualificacao,mantido:r?.ciclo_origem!==id};
-  return {...p,codigo,rows:[row]};
+  return {...p,nome:i===2?'Ação 5 · inventários veiculares':p.nome,codigo,rows:[row]};
  });
  const ano=fichaCiclo(id).fim.slice(0,4);
  const anterior=ateCiclo(id).filter(c=>c.metaA5&&c.fim.startsWith(ano)).at(-1);
- const meta=anterior?.metaA5||(ano==='2026'?f.panels[2].rows[1]:null);
+ const meta=anterior?.metaA5||(ano==='2026'?(fichaCiclo(id).fim>='2026-11-30'?atualizacao.veicular.metaAnual:db.indic.find(r=>r.codigo==='A5_INV_VEIC').metaAnual):null);
  panels[2].rows.push({nome:'Inventários da meta de '+ano,n:meta?.n,d:meta?.d,v:meta?100*meta.n/meta.d:null,
   mantido:anterior?.id!==id,estado:'Sem apuração anual'});
  return {...f,panels,sub:'Ações 2, 3 e 5 · posição em '+dataBR(fichaCiclo(id).fim),
@@ -207,7 +209,7 @@ function figurasNovas(origem,id){
   if(['composicao','prazos'].includes(f.tipo))return comparacaoPlano(f,id);
   if(f.id==='figura_08')return coberturaNova(id,f);
   if(f.id==='figura_10')return institucionais(id,f);
-  if(f.tipo==='linhas'||f.tipo==='poluentes')return serieAnual(f,id);
+  if(f.tipo==='linhas'||f.tipo==='poluentes')return serieAnual({...f,concentracoes:undefined},id);
   const codigo=indicadoresDasFiguras[f.id];
   return codigo?{...f,panels:paineisNovos(codigo,id),abas:'Fichas dos responsáveis por ciclo',
    nota:'Os resultados mantidos são referências anteriores e não entram na soma do período.'}:f;

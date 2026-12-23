@@ -45,6 +45,21 @@ def verificar():
     manual, = [r for r in apuracoes if r["codigo"] == "A3_MANUAL"]
     assert (manual["numerador"], manual["denominador"], manual["valor"]) == (14, 14, 100)
     assert next(r for r in base["indic"] if r["codigo"] == "A3_MANUAL")["numerador"] == 5
+    # As entregas de novembro não alteram o fechamento de setembro.
+    setembro, = [r for r in base["indic"] if r["codigo"] == "A5_INV_VEIC"]
+    novembro = base["complementoA5"]
+    assert (setembro["numerador"], setembro["denominador"], setembro["valor"]) == (2, 8, 25)
+    assert setembro["metaAnual"] == {"n": 1, "d": 3}
+    assert (novembro["numerador"], novembro["denominador"], novembro["valor"]) == (4, 8, 50)
+    assert novembro["metaAnual"] == {"n": 3, "d": 3}
+    series = [r for r in base["indic"] if r.get("ar")]
+    assert len(series) == 20
+    for registro in series:
+        ar = registro["ar"]
+        valores = ar["anuais"].values()
+        media = sum(valores) / len(valores)
+        assert abs(media - ar["concentracao"]) < 1e-6
+        assert abs(100 * (media - ar["pf"]) / media - registro["valor"]) < 1e-6
     a3 = [r for r in linhas if r["acao_id"] == 3 and r["kind"] == "item"]
     assert len(a3) == 8 and all(r["situacao_item"] == "CONCLUÍDO" and r["real"] == "2026-11-30" for r in a3)
     atividades = [r for r in linhas if r["acao_id"] == 3 and r["kind"] == "atividade"]

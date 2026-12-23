@@ -21,6 +21,14 @@ const Graficos = (() => {
   function wrap(s,max){let lines=[],last='';for(const w of String(s||'').split(/\s+/)){if(last&&last.length+w.length>max){lines.push(last);last=''}last+=(last?' ':'')+w}if(last)lines.push(last);return lines}
   function finalizar(title,W,H,x=0,y=0){
    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="'+x+' '+y+' '+W+' '+H+'" role="img"'+(f.anexoMunicipal?' class="anexo-municipal"':'')+' aria-label="'+esc(title)+'"><title>'+esc(title)+'</title><rect x="'+x+'" y="'+y+'" width="'+W+'" height="'+H+'" fill="white"/><g font-family="Arial, sans-serif">'+marks.join('')+'</g></svg>';
+   if(f.concentracoes){
+    for(const r of f.concentracoes){
+     const a=r.ar;
+     for(const [serie,n] of Object.entries({...a.anuais,C:a.concentracao,'PI-2':a.pi2,'C − PI-2':a.concentracao-a.pi2,PF:a.pf})){
+      add('Referência 2025 · '+r.codigo,r.municipio,serie,Number(n.toFixed(4)),'µg/m³','','','',a.estacao);
+     }
+    }
+   }
    return {svg,csv:gerarCsv(csv),w:W,h:H};
   }
   if(f.anexoMunicipal){
@@ -126,7 +134,9 @@ const Graficos = (() => {
       x+=w;
       add(f.panels[j],f.years[i],f.cats[k],v,'itens','','','','');
      }
-     txt(x+8,centro+4.25,fmt(sum(vs)),12,500,'start',cinza);
+     const atraso=vs[f.cats.indexOf('Atrasado')]||0;
+     const detalhe=atraso&&f.panels.length===3?' · '+atraso+' em atraso':'';
+     txt(x+8,centro+4.25,fmt(sum(vs))+detalhe,atraso?13:12,atraso?650:500,'start',atraso?'#983F38':cinza);
     }
     axis(base,largura,bound,false,top+f.years.length*passo+28);
    }
@@ -156,7 +166,12 @@ const Graficos = (() => {
      }
      add('Cobertura',r.nome,f.cats[i],v,'combinações',v,n,'','');
     }
-    txt(1034,y+6,r.resumo,15,650,'end');
+    if(r.linhas)r.linhas.forEach((s,i)=>txt(1034,y-3+i*15,s,14,650,'end'));
+    else txt(1034,y+6,r.resumo,15,650,'end');
+    if(r.complemento){
+     const c=r.complemento;
+     add('Complemento · '+c.periodo,r.nome,c.ator,c.valor,c.unidade,c.numerador,c.denominador,c.estado,'');
+    }
     for(const item of r.resultados||[]){
      add('Último resultado · '+(item.periodo||'sem período'),r.nome,item.ator,item.valor,item.unidade,item.numerador,item.denominador,item.estado,'');
     }
